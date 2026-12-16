@@ -2,7 +2,7 @@
 
 @layer base {
   :root {
-    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    --font-sans: "Inter", "Noto Sans Tamil", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     --font-serif: "Cormorant Garamond", "Noto Sans Devanagari", "Noto Sans Tamil", Georgia, serif;
     --surface-ivory: #FBF9F5;
     --surface-card: #FFFFFF;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Clock, ShieldCheck, Sparkles, MapPin } from 'lucide-react';
 import { SAMPRADAYAMS, KARMA_CATALOG, CITIES } from '../data/sankalpData';
 
-export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
+export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPanchangam }) {
   const [mode, setMode] = useState('scheduled');
   const [sampradayam, setSampradayam] = useState('Smarta');
   const [karmaId, setKarmaId] = useState('grihapravesam');
@@ -15,7 +15,6 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
 
   return (
     <section className="relative overflow-hidden pt-7 pb-12 sm:pt-20 sm:pb-24">
-      {/* Soft warm radial aura reminiscent of Apple product lighting */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-36 left-1/2 -translate-x-1/2 w-[140%] max-w-[900px] h-[460px] rounded-full opacity-55 blur-3xl"
@@ -26,7 +25,6 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
       />
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        {/* Eyebrow Motto */}
         <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#B8860B]/25 shadow-xs mb-4 sm:mb-6">
           <Sparkles className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
           <span className="text-[11px] sm:text-xs font-medium tracking-wide text-[#5C4924]">
@@ -34,8 +32,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
           </span>
         </div>
 
-        {/* Hero Headline */}
-        <h1 className="max-w-4xl mx-auto text-[30px] sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.03em] leading-[1.12] sm:leading-[1.08] text-[#1D1D1F]">
+        <h1 className="max-w-4xl mx-auto text-[28px] sm:text-5xl lg:text-[58px] font-semibold tracking-[-0.025em] leading-[1.18] sm:leading-[1.12] text-[#1D1D1F]">
           {copy.heroTitle}
         </h1>
 
@@ -43,12 +40,11 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
           {copy.heroSub}
         </p>
 
-        {/* Quick-Match Capsule (Apple-clean floating search card) */}
+        {/* Quick-Match Capsule */}
         <form
           onSubmit={handleSubmit}
           className="mt-6 sm:mt-10 max-w-4xl mx-auto apple-card rounded-3xl p-4 sm:p-5 text-left"
         >
-          {/* Mode Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-black/[0.06]">
             <div className="flex flex-wrap sm:inline-flex w-full sm:w-auto p-1 rounded-2xl sm:rounded-full bg-[#F5F2EB] border border-black/[0.05] gap-1">
               <button
@@ -63,8 +59,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                 }`}
               >
-                <span className="sm:hidden">Scheduled Muhurtham</span>
-                <span className="hidden sm:inline">Scheduled Muhurtham (85–90%)</span>
+                {t.scheduledMode}
               </button>
               <button
                 type="button"
@@ -79,7 +74,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                 }`}
               >
                 <Clock className="w-3.5 h-3.5 shrink-0" />
-                <span>Urgent Express</span>
+                <span>{copy.ctaExpress}</span>
               </button>
             </div>
 
@@ -88,14 +83,14 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
               onClick={onOpenPanchangam}
               className="text-xs font-medium text-[#9E1B1B] hover:underline underline-offset-4 cursor-pointer"
             >
-              Check Today’s Rahu Kalam & Sangava Kala →
+              {t.checkPanchangam}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
-                Sampradayam
+                {t.labelSampradayam}
               </span>
               <select
                 value={sampradayam}
@@ -104,7 +99,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
               >
                 {SAMPRADAYAMS.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.label}
+                    {lang === 'ta' ? s.tamil : s.label}
                   </option>
                 ))}
               </select>
@@ -112,7 +107,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
 
             <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
-                Karma / Ceremony
+                {t.labelKarma}
               </span>
               <select
                 value={karmaId}
@@ -121,7 +116,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
               >
                 {KARMA_CATALOG.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.title}
+                    {lang === 'ta' ? k.tamil : k.title}
                   </option>
                 ))}
               </select>
@@ -129,7 +124,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
 
             <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
-                City / Region
+                {t.labelCity}
               </span>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -140,7 +135,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                 >
                   {CITIES.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.zones[0]}…)
+                      {lang === 'ta' ? `${c.tamil} (${c.zonesTa[0]}…)` : `${c.name} (${c.zones[0]}…)`}
                     </option>
                   ))}
                 </select>
@@ -153,7 +148,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                 className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] active:scale-[0.99] text-white px-5 py-2.5 text-sm font-medium transition-all shadow-sm cursor-pointer"
               >
                 <span>{copy.ctaPrimary}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -163,19 +158,19 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-[#6E6E73]">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#B8860B]" />
-            Patashala-Vetted Bruhaspathis
+            {t.trust1}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#B8860B]" />
-            Exact Veda, Sakha & Sutra Matching
+            {t.trust2}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#9E1B1B]" />
-            100% Direct UPI Dakshina (GST-Exempt)
+            {t.trust3}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#1B2A4A]" />
-            NRI Parent-Care Live Milestones
+            {t.trust4}
           </span>
         </div>
       </div>

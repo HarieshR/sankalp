@@ -5,31 +5,38 @@ import HeroSection from './components/HeroSection';
 import DemandBento from './components/DemandBento';
 import VadhyarMarketplace from './components/VadhyarMarketplace';
 import PanchangamExplorer from './components/PanchangamExplorer';
-import VadhyarPartnerStudio from './components/VadhyarPartnerStudio';
 import KartaVault from './components/KartaVault';
 import BookingSheet from './components/BookingSheet';
 import { InstallBanner, InstallGuideModal } from './components/InstallAppModal';
 import { BrandMark } from './components/BrandMark';
 import { COPY } from './data/sankalpData';
+import { UI_TEXT } from './data/i18n';
 import { usePwaInstall } from './hooks/usePwaInstall';
 
 const DEFAULT_PROFILE = {
-  kartaName: 'Sri Hariharan V.',
-  gothram: 'Koushika',
-  nakshatram: 'Punarvasu',
+  kartaName: '',
+  gothram: '',
+  nakshatram: '',
   sampradayam: 'Smarta',
   sutra: 'Apastamba',
   panchangam: 'Vakkiya',
-  address: 'Flat 4B, Kapaleeshwarar Enclave, Mylapore, Chennai 600004',
-  jeerandhi: 'No onion/garlic; strictly Vakkiya Sankalpam',
+  address: '',
+  jeerandhi: '',
   isNri: false,
-  nriLocation: 'San Jose, CA • WhatsApp Updates',
+  nriLocation: '',
 };
 
-const VALID_VIEWS = ['discover', 'marketplace', 'panchangam', 'partners', 'vault'];
+const VALID_VIEWS = ['discover', 'marketplace', 'panchangam', 'vault'];
 
 export default function App() {
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sankalp_lang');
+      return saved === 'en' || saved === 'ta' ? saved : 'ta';
+    } catch {
+      return 'ta';
+    }
+  });
 
   const [activeView, setActiveView] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -54,6 +61,15 @@ export default function App() {
   });
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem('sankalp_lang', lang);
+    } catch {
+      // ignore storage failures
+    }
+  }, [lang]);
+
+  useEffect(() => {
     const onScroll = () => {
       if (window.scrollY > 140) setScrolledEnough(true);
     };
@@ -65,7 +81,7 @@ export default function App() {
 
   const [kartaProfile, setKartaProfile] = useState(() => {
     try {
-      const raw = localStorage.getItem('sankalp_karta_profile');
+      const raw = localStorage.getItem('sankalp_karta_profile_v2');
       return raw ? { ...DEFAULT_PROFILE, ...JSON.parse(raw) } : DEFAULT_PROFILE;
     } catch {
       return DEFAULT_PROFILE;
@@ -83,7 +99,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('sankalp_karta_profile', JSON.stringify(kartaProfile));
+      localStorage.setItem('sankalp_karta_profile_v2', JSON.stringify(kartaProfile));
     } catch {
       // ignore storage quota failures
     }
@@ -97,7 +113,8 @@ export default function App() {
     }
   }, [bookings]);
 
-  const copy = COPY[lang] || COPY.en;
+  const copy = COPY[lang] || COPY.ta;
+  const t = UI_TEXT[lang] || UI_TEXT.ta;
 
   const navigateTo = (view) => {
     setActiveView(view);
@@ -140,7 +157,7 @@ export default function App() {
         activeView={activeView}
         onNavigate={navigateTo}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'ta' : 'en'))}
+        onToggleLang={() => setLang((prev) => (prev === 'ta' ? 'en' : 'ta'))}
         copy={copy}
         bookingCount={bookings.length}
         onTriggerExpress={() => navigateWithFilter({ mode: 'express', karmaId: 'apara-karma' })}
@@ -152,19 +169,20 @@ export default function App() {
         {activeView === 'discover' && (
           <>
             <HeroSection
+              lang={lang}
               copy={copy}
+              t={t}
               onQuickSearch={navigateWithFilter}
               onOpenPanchangam={() => navigateTo('panchangam')}
             />
-            <DemandBento
-              onExploreMarketplace={navigateWithFilter}
-              onOpenPartners={() => navigateTo('partners')}
-            />
+            <DemandBento lang={lang} t={t} onExploreMarketplace={navigateWithFilter} />
           </>
         )}
 
         {activeView === 'marketplace' && (
           <VadhyarMarketplace
+            lang={lang}
+            t={t}
             initialFilter={marketFilter}
             onSelectVadhyar={(vadhyar, karma, isExpressDefault) =>
               setBookingContext({ vadhyar, karma, isExpressDefault })
@@ -174,14 +192,16 @@ export default function App() {
 
         {activeView === 'panchangam' && (
           <PanchangamExplorer
+            lang={lang}
+            t={t}
             onBookMuhurtham={() => navigateWithFilter({ mode: 'scheduled' })}
           />
         )}
 
-        {activeView === 'partners' && <VadhyarPartnerStudio />}
-
         {activeView === 'vault' && (
           <KartaVault
+            lang={lang}
+            t={t}
             kartaProfile={kartaProfile}
             onSaveProfile={setKartaProfile}
             bookings={bookings}
@@ -191,7 +211,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Editorial Footer */}
+      {/* Clean Footer */}
       <footer className="no-print border-t border-black/[0.06] bg-white/70 mt-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-center gap-3">
@@ -200,22 +220,20 @@ export default function App() {
               <p className="text-sm font-semibold text-[#1D1D1F]">
                 Sankalp • सङ्कल्पम् • சங்கல்பம்
               </p>
-              <p className="text-xs text-[#6E6E73]">
-                {copy.tagline} Standalone Vadhyar Marketplace • Digital Agrahara Ecosystem
-              </p>
+              <p className="text-xs text-[#6E6E73]">{copy.tagline}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6E6E73]">
-            <span>GST-Exempt Direct UPI Dakshina</span>
-            <span>DPDP 2023 Consent Architecture</span>
+            <span>{t.footerLeft1}</span>
+            <span>{t.footerLeft2}</span>
             {!pwa.isInstalled && (
               <button
                 type="button"
                 onClick={pwa.triggerInstall}
                 className="font-semibold text-[#9E1B1B] hover:underline cursor-pointer"
               >
-                Install App via Browser →
+                {t.footerInstall}
               </button>
             )}
           </div>
@@ -230,11 +248,12 @@ export default function App() {
       />
 
       {!pwa.isInstalled && !bannerDismissed && scrolledEnough && !bookingContext && !pwa.showGuide && (
-        <InstallBanner onInstall={pwa.triggerInstall} onDismiss={dismissBanner} />
+        <InstallBanner t={t} onInstall={pwa.triggerInstall} onDismiss={dismissBanner} />
       )}
 
       {pwa.showGuide && (
         <InstallGuideModal
+          t={t}
           isIos={pwa.isIos}
           hasNativePrompt={pwa.hasNativePrompt}
           onNativeInstall={pwa.triggerInstall}
@@ -244,6 +263,8 @@ export default function App() {
 
       {bookingContext && (
         <BookingSheet
+          lang={lang}
+          t={t}
           vadhyar={bookingContext.vadhyar}
           initialKarma={bookingContext.karma}
           isExpressDefault={bookingContext.isExpressDefault}

@@ -18,13 +18,34 @@ const TITHI_NAMES = [
   'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Amavasya',
 ];
 
-const WEEKDAYS = ['Sunday (Bhanuvasara)', 'Monday (Somavasara)', 'Tuesday (Mangalavasara)', 'Wednesday (Budhavasara)', 'Thursday (Guruvasara)', 'Friday (Shukravasara)', 'Saturday (Shanivasara)'];
+const TITHI_NAMES_TA = [
+  'பிரதமை', 'துவிதியை', 'திருதியை', 'சதுர்த்தி', 'பஞ்சமி',
+  'சஷ்டி', 'சப்தமி', 'அஷ்டமி', 'நவமி', 'தசமி',
+  'ஏகாதசி', 'துவாதசி', 'திரயோதசி', 'சதுர்தசி', 'பௌர்ணமி',
+  'பிரதமை', 'துவிதியை', 'திருதியை', 'சதுர்த்தி', 'பஞ்சமி',
+  'சஷ்டி', 'சப்தமி', 'அஷ்டமி', 'நவமி', 'தசமி',
+  'ஏகாதசி', 'துவாதசி', 'திரயோதசி', 'சதுர்தசி', 'அமாவாசை',
+];
 
-function toMinutesFromMidnight(hoursFloat) {
-  let mins = Math.round(hoursFloat * 60);
-  mins = ((mins % 1440) + 1440) % 1440;
-  return mins;
-}
+const WEEKDAYS = [
+  'Sunday (Bhanuvasara)',
+  'Monday (Somavasara)',
+  'Tuesday (Mangalavasara)',
+  'Wednesday (Budhavasara)',
+  'Thursday (Guruvasara)',
+  'Friday (Shukravasara)',
+  'Saturday (Shanivasara)',
+];
+
+const WEEKDAYS_TA = [
+  'ஞாயிறு (பானுவாசரம்)',
+  'திங்கள் (சோமவாசரம்)',
+  'செவ்வாய் (மங்களவாசரம்)',
+  'புதன் (புதவாசரம்)',
+  'வியாழன் (குருவாசரம்)',
+  'வெள்ளி (சுக்ரவாசரம்)',
+  'சனி (சனிவாசரம்)',
+];
 
 export function formatMinutes(totalMins) {
   const m = ((Math.round(totalMins) % 1440) + 1440) % 1440;
@@ -45,7 +66,6 @@ export function computeSolarTimes(dateStr, lat, lng, tzOffsetHours = 5.5) {
   const startOfYear = Date.UTC(y, 0, 0);
   const dayOfYear = Math.floor((dt.getTime() - startOfYear) / 86400000);
 
-  // Fractional year gamma in radians
   const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
   const eqTime =
     229.18 *
@@ -88,23 +108,25 @@ export function computeSolarTimes(dateStr, lat, lng, tzOffsetHours = 5.5) {
 
 export function computeLunarTithi(dateStr, tradition = 'Drik') {
   const [y, m, d] = dateStr.split('-').map(Number);
-  // Reference New Moon: 2026-12-09 00:52 UTC (approx JD 2461383.536)
-  const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0); // ~12:00 IST
+  const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0);
   const refNewMoonMs = Date.UTC(2026, 11, 9, 0, 52, 0);
   const synodicDays = 29.530588853;
   const elapsedDays = (targetMs - refNewMoonMs) / 86400000;
   const cyclePos = ((elapsedDays % synodicDays) + synodicDays) % synodicDays;
 
-  // Vakkiya often shifts lunar phase boundary slightly (~2-4 hours relative to Drik)
   const adjustedPos = tradition === 'Vakkiya' ? (cyclePos + 0.12) % synodicDays : cyclePos;
   const tithiFloat = (adjustedPos / synodicDays) * 30;
   const tithiIndex = Math.floor(tithiFloat) % 30;
   const paksha = tithiIndex < 15 ? 'Shukla Paksha' : 'Krishna Paksha';
+  const pakshaTa = tithiIndex < 15 ? 'சுக்ல பக்ஷம் (வளர்பிறை)' : 'கிருஷ்ண பக்ஷம் (தேய்பிறை)';
   const name = TITHI_NAMES[tithiIndex];
+  const tithiNameTa = TITHI_NAMES_TA[tithiIndex];
 
   return {
     paksha,
+    pakshaTa,
     tithiName: name,
+    tithiNameTa,
     tithiNumber: (tithiIndex % 15) + 1,
     isAmavasya: name === 'Amavasya',
     isPournami: name === 'Pournami',
@@ -127,7 +149,6 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
   const yamagandam = segWindow(YAMA_SEGMENT[weekdayIdx]);
   const kuligai = segWindow(KULI_SEGMENT[weekdayIdx]);
 
-  // Sandhyavandanam & Kanchi Mahaperiyava's Sangava Kala (~2.4 hrs = 1/5th of daylight)
   const brahmaMuhurtham = {
     startMin: sunriseMin - 96,
     endMin: sunriseMin - 48,
@@ -160,7 +181,9 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
     dateStr,
     tradition,
     cityName: city.name,
+    cityNameTa: city.tamil || city.name,
     weekday: WEEKDAYS[weekdayIdx],
+    weekdayTa: WEEKDAYS_TA[weekdayIdx],
     sunrise: formatMinutes(sunriseMin),
     sunset: formatMinutes(sunsetMin),
     sunriseMin,
@@ -177,8 +200,7 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
   };
 }
 
-// Parse a slot start time like "06:30" (24h) and duration mins to check overlap with Rahu / Yamagandam
-export function checkSlotSafety(dateStr, startHour24, durationMins, city, tradition = 'Vakkiya') {
+export function checkSlotSafety(dateStr, startHour24, durationMins, city, tradition = 'Vakkiya', lang = 'ta') {
   const panchangam = getDailyPanchangam(dateStr, city, tradition);
   const [hh, mm] = startHour24.split(':').map(Number);
   const slotStart = hh * 60 + mm;
@@ -188,10 +210,18 @@ export function checkSlotSafety(dateStr, startHour24, durationMins, city, tradit
 
   const warnings = [];
   if (overlaps(panchangam.rahu)) {
-    warnings.push(`Overlaps Rahu Kalam (${panchangam.rahu.label})`);
+    warnings.push(
+      lang === 'ta'
+        ? `ராகு காலத்துடன் பொருந்துகிறது (${panchangam.rahu.label})`
+        : `Overlaps Rahu Kalam (${panchangam.rahu.label})`
+    );
   }
   if (overlaps(panchangam.yamagandam)) {
-    warnings.push(`Overlaps Yamagandam (${panchangam.yamagandam.label})`);
+    warnings.push(
+      lang === 'ta'
+        ? `எமகண்டத்துடன் பொருந்துகிறது (${panchangam.yamagandam.label})`
+        : `Overlaps Yamagandam (${panchangam.yamagandam.label})`
+    );
   }
 
   return {

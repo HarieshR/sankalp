@@ -1,7 +1,8 @@
 {
-  "name": "Sankalp — Vaideega Vadhyar Network",
-  "short_name": "Sankalp",
-  "description": "Connect with Veda-Patashala verified Vaideega Vadhyars matched by Sampradayam, Veda, Sutra & Muhurtham.",
+  "name": "சங்கல்பம் • Sankalp",
+  "short_name": "சங்கல்பம்",
+  "lang": "ta",
+  "description": "வேத பாடசாலை சான்று பெற்ற வைதீக வாத்தியார்களை உங்கள் சம்பிரதாயம், வேதம் மற்றும் முகூர்த்தத்திற்கேற்ப முன்பதிவு செய்யும் செயலி.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -31,20 +32,20 @@
   ],
   "shortcuts": [
     {
-      "name": "Book a Vadhyar",
-      "short_name": "Book",
+      "name": "வாத்தியார் முன்பதிவு • Book Vadhyar",
+      "short_name": "முன்பதிவு",
       "url": "/?view=marketplace",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Urgent Express / Apara",
-      "short_name": "Express",
+      "name": "அவசர அபர சேவை • Urgent Express",
+      "short_name": "அவசர சேவை",
       "url": "/?view=marketplace&mode=express",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Daily Panchangam",
-      "short_name": "Panchangam",
+      "name": "தினசரி பஞ்சாங்கம் • Panchangam",
+      "short_name": "பஞ்சாங்கம்",
       "url": "/?view=panchangam",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }

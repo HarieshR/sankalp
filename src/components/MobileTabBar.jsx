@@ -1,13 +1,12 @@
 import React from 'react';
-import { Compass, Flame, Calendar, Users, ShieldCheck } from 'lucide-react';
+import { Compass, Flame, Calendar, ShieldCheck } from 'lucide-react';
 
 export default function MobileTabBar({ activeView, onNavigate, copy, bookingCount }) {
   const tabs = [
-    { id: 'discover', label: copy.navDiscover, short: 'Home', icon: Compass },
-    { id: 'marketplace', label: copy.navVadhyars, short: 'Vadhyars', icon: Flame },
-    { id: 'panchangam', label: copy.navPanchangam, short: 'Muhurtham', icon: Calendar },
-    { id: 'partners', label: copy.navPartner, short: 'Bruhaspathi', icon: Users },
-    { id: 'vault', label: copy.navVault, short: 'Vault', icon: ShieldCheck, badge: bookingCount },
+    { id: 'discover', short: copy.navDiscoverShort, icon: Compass },
+    { id: 'marketplace', short: copy.navVadhyarsShort, icon: Flame },
+    { id: 'panchangam', short: copy.navPanchangamShort, icon: Calendar },
+    { id: 'vault', short: copy.navVaultShort, icon: ShieldCheck, badge: bookingCount },
   ];
 
   return (
@@ -15,7 +14,7 @@ export default function MobileTabBar({ activeView, onNavigate, copy, bookingCoun
       aria-label="Mobile Navigation"
       className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FBF9F5]/94 backdrop-blur-xl border-t border-black/[0.08] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-16 px-1">
+      <div className="grid grid-cols-4 h-16 px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeView === tab.id;
