@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import Navbar from './components/Navbar';
 import MobileTabBar from './components/MobileTabBar';
 import HeroSection from './components/HeroSection';
@@ -12,9 +12,17 @@ import { BrandMark } from './components/BrandMark';
 import { COPY } from './data/sankalpData';
 import { UI_TEXT } from './data/i18n';
 import { usePwaInstall } from './hooks/usePwaInstall';
+import {
+  submitPublicBooking,
+  getBookingStageMap,
+  advancePublicBookingStage,
+} from './lib/sankalpBackend';
+
+const OpsPortal = lazy(() => import('./ops/OpsPortal'));
 
 const DEFAULT_PROFILE = {
   kartaName: '',
+  kartaPhone: '',
   gothram: '',
   nakshatram: '',
   sampradayam: 'Smarta',
@@ -28,6 +36,14 @@ const DEFAULT_PROFILE = {
 
 const VALID_VIEWS = ['discover', 'marketplace', 'panchangam', 'vault'];
 
+function checkIsOpsRoute() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname.startsWith('/ops') ||
+    window.location.hash.startsWith('#/ops')
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => {
     try {
@@ -38,6 +54,8 @@ export default function App() {
     }
   });
 
+  const [isOpsRoute, setIsOpsRoute] = useState(checkIsOpsRoute);
+
   const [activeView, setActiveView] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const v = params.get('view');
@@ -47,7 +65,7 @@ export default function App() {
   const [marketFilter, setMarketFilter] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode');
-    return mode === 'express' ? { mode: 'express', karmaId: 'apara-karma' } : null;
+    return mode === 'express' ? { mode: 'express', karmaGroup: 'apara', karmaId: 'apara-karma' } : null;
   });
 
   const [bookingContext, setBookingContext] = useState(null);
@@ -68,6 +86,16 @@ export default function App() {
       // ignore storage failures
     }
   }, [lang]);
+
+  useEffect(() => {
+    const syncRoute = () => setIsOpsRoute(checkIsOpsRoute());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -113,8 +141,41 @@ export default function App() {
     }
   }, [bookings]);
 
+  // Keep public My Bookings synced if Ops Portal advanced ceremony milestones
+  const syncedBookings = React.useMemo(() => {
+    const stageMap = getBookingStageMap();
+    return bookings.map((b) =>
+      stageMap[b.id] !== undefined && stageMap[b.id] !== b.stageIndex
+        ? { ...b, stageIndex: stageMap[b.id] }
+        : b
+    );
+  }, [bookings, activeView]);
+
   const copy = COPY[lang] || COPY.ta;
   const t = UI_TEXT[lang] || UI_TEXT.ta;
+
+  const toggleLang = () => setLang((prev) => (prev === 'ta' ? 'en' : 'ta'));
+
+  if (isOpsRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center text-sm text-[#6E6E73]">
+            Loading Sankalp Console...
+          </div>
+        }
+      >
+        <OpsPortal
+          lang={lang}
+          onToggleLang={toggleLang}
+          onExitToPublic={() => {
+            window.history.pushState({}, '', '/');
+            setIsOpsRoute(false);
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   const navigateTo = (view) => {
     setActiveView(view);
@@ -128,6 +189,7 @@ export default function App() {
   };
 
   const handleConfirmBooking = (newBooking) => {
+    submitPublicBooking(newBooking);
     setBookings((prev) => [newBooking, ...prev]);
     setBookingContext(null);
     setActiveView('vault');
@@ -135,6 +197,7 @@ export default function App() {
   };
 
   const handleAdvanceStage = (bookingId) => {
+    advancePublicBookingStage(bookingId);
     setBookings((prev) =>
       prev.map((b) =>
         b.id === bookingId ? { ...b, stageIndex: Math.min(4, (b.stageIndex || 0) + 1) } : b
@@ -157,10 +220,12 @@ export default function App() {
         activeView={activeView}
         onNavigate={navigateTo}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'ta' ? 'en' : 'ta'))}
+        onToggleLang={toggleLang}
         copy={copy}
-        bookingCount={bookings.length}
-        onTriggerExpress={() => navigateWithFilter({ mode: 'express', karmaId: 'apara-karma' })}
+        bookingCount={syncedBookings.length}
+        onTriggerExpress={() =>
+          navigateWithFilter({ mode: 'express', karmaGroup: 'apara', karmaId: 'apara-karma' })
+        }
         showInstallAction={!pwa.isInstalled}
         onInstallApp={pwa.triggerInstall}
       />
@@ -185,7 +250,12 @@ export default function App() {
             t={t}
             initialFilter={marketFilter}
             onSelectVadhyar={(vadhyar, karma, isExpressDefault) =>
-              setBookingContext({ vadhyar, karma, isExpressDefault })
+              setBookingContext({
+                vadhyar,
+                karma,
+                isExpressDefault,
+                initialDate: marketFilter?.preferredDate || null,
+              })
             }
           />
         )}
@@ -194,7 +264,12 @@ export default function App() {
           <PanchangamExplorer
             lang={lang}
             t={t}
-            onBookMuhurtham={() => navigateWithFilter({ mode: 'scheduled' })}
+            onBookMuhurtham={(opts) =>
+              navigateWithFilter({
+                mode: 'scheduled',
+                ...(opts || {}),
+              })
+            }
           />
         )}
 
@@ -204,14 +279,14 @@ export default function App() {
             t={t}
             kartaProfile={kartaProfile}
             onSaveProfile={setKartaProfile}
-            bookings={bookings}
+            bookings={syncedBookings}
             onAdvanceBookingStage={handleAdvanceStage}
             onBrowseMarketplace={() => navigateWithFilter({ mode: 'all' })}
           />
         )}
       </main>
 
-      {/* Clean Footer */}
+      {/* Clean Footer (Zero Ops/Admin Links Exposed Publicly) */}
       <footer className="no-print border-t border-black/[0.06] bg-white/70 mt-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-center gap-3">
@@ -244,7 +319,7 @@ export default function App() {
         activeView={activeView}
         onNavigate={navigateTo}
         copy={copy}
-        bookingCount={bookings.length}
+        bookingCount={syncedBookings.length}
       />
 
       {!pwa.isInstalled && !bannerDismissed && scrolledEnough && !bookingContext && !pwa.showGuide && (
@@ -267,6 +342,7 @@ export default function App() {
           t={t}
           vadhyar={bookingContext.vadhyar}
           initialKarma={bookingContext.karma}
+          initialDate={bookingContext.initialDate}
           isExpressDefault={bookingContext.isExpressDefault}
           kartaProfile={kartaProfile}
           onClose={() => setBookingContext(null)}

@@ -9,10 +9,15 @@ import {
   Globe2,
   SlidersHorizontal,
   Sparkles,
+  HeartHandshake,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { VADHYARS, SAMPRADAYAMS, SUTRAS, CITIES, KARMA_CATALOG } from '../data/sankalpData';
+import { getPublicApprovedPractitioners } from '../lib/sankalpBackend';
 
 export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVadhyar }) {
+  const [karmaGroup, setKarmaGroup] = useState(initialFilter?.karmaGroup || 'all');
   const [mode, setMode] = useState(initialFilter?.mode || 'all');
   const [sampradayam, setSampradayam] = useState(initialFilter?.sampradayam || 'all');
   const [sutra, setSutra] = useState(initialFilter?.sutra || 'all');
@@ -22,26 +27,62 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
   const [karmaId, setKarmaId] = useState(initialFilter?.karmaId || 'grihapravesam');
   const [search, setSearch] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [aparaGuideOpen, setAparaGuideOpen] = useState(initialFilter?.mode === 'express');
 
   useEffect(() => {
     if (!initialFilter) return;
-    if (initialFilter.mode !== undefined) setMode(initialFilter.mode);
+    if (initialFilter.karmaGroup !== undefined) setKarmaGroup(initialFilter.karmaGroup);
+    if (initialFilter.mode !== undefined) {
+      setMode(initialFilter.mode);
+      if (initialFilter.mode === 'express') setAparaGuideOpen(true);
+    }
     if (initialFilter.sampradayam !== undefined) setSampradayam(initialFilter.sampradayam);
     if (initialFilter.sutra !== undefined) setSutra(initialFilter.sutra);
     if (initialFilter.panchangam !== undefined) setPanchangam(initialFilter.panchangam);
     if (initialFilter.cityId !== undefined) setCityId(initialFilter.cityId);
     if (initialFilter.nriOnly !== undefined) setNriOnly(Boolean(initialFilter.nriOnly));
-    if (initialFilter.karmaId !== undefined) setKarmaId(initialFilter.karmaId);
+    if (initialFilter.karmaId !== undefined) {
+      setKarmaId(initialFilter.karmaId);
+      const found = KARMA_CATALOG.find((k) => k.id === initialFilter.karmaId);
+      if (found) setKarmaGroup(found.group);
+    }
   }, [initialFilter]);
 
+  const allPublicVadhyars = useMemo(() => {
+    const approvedFromOps = getPublicApprovedPractitioners();
+    const existingIds = new Set(VADHYARS.map((v) => v.id));
+    const merged = [...approvedFromOps.filter((v) => !existingIds.has(v.id)), ...VADHYARS];
+    return merged;
+  }, []);
+
+  const visibleKarmaOptions = useMemo(() => {
+    if (karmaGroup === 'all') return KARMA_CATALOG;
+    return KARMA_CATALOG.filter((k) => k.group === karmaGroup);
+  }, [karmaGroup]);
+
   const selectedKarma = useMemo(
-    () => KARMA_CATALOG.find((k) => k.id === karmaId) || KARMA_CATALOG[0],
-    [karmaId]
+    () => KARMA_CATALOG.find((k) => k.id === karmaId) || visibleKarmaOptions[0] || KARMA_CATALOG[0],
+    [karmaId, visibleKarmaOptions]
   );
 
+  const handleGroupChange = (group) => {
+    setKarmaGroup(group);
+    if (group === 'apara') {
+      setKarmaId('apara-karma');
+      setAparaGuideOpen(true);
+    } else if (group === 'pitru') {
+      setKarmaId('amavasya-tharpanam');
+      if (mode === 'express') setMode('all');
+    } else if (group === 'shubha') {
+      setKarmaId('grihapravesam');
+      if (mode === 'express') setMode('all');
+    }
+  };
+
   const filtered = useMemo(() => {
-    return VADHYARS.filter((v) => {
+    return allPublicVadhyars.filter((v) => {
       if (mode === 'express' && !v.expressReady) return false;
+      if (karmaGroup === 'apara' && !v.aparaReady && !v.expressReady) return false;
       if (sampradayam !== 'all' && v.sampradayam !== sampradayam) return false;
       if (sutra !== 'all' && v.sutra !== sutra) return false;
       if (panchangam !== 'all' && !v.panchangam.includes(panchangam)) return false;
@@ -54,9 +95,10 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
       }
       return true;
     });
-  }, [mode, sampradayam, sutra, panchangam, cityId, nriOnly, search]);
+  }, [allPublicVadhyars, karmaGroup, mode, sampradayam, sutra, panchangam, cityId, nriOnly, search]);
 
   const resetFilters = () => {
+    setKarmaGroup('all');
     setMode('all');
     setSampradayam('all');
     setSutra('all');
@@ -75,7 +117,7 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
-      {/* Header & Karma Context Selector (No Prices Shown) */}
+      {/* Header & Karma Context Selector (Zero Prices Shown) */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9E1B1B]">
@@ -94,14 +136,20 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
               {t.selectedKarmaLabel}
             </span>
             <select
-              value={karmaId}
+              value={selectedKarma.id}
               onChange={(e) => {
                 setKarmaId(e.target.value);
-                if (e.target.value === 'apara-karma') setMode('express');
+                if (e.target.value === 'apara-karma') {
+                  setMode('express');
+                  setKarmaGroup('apara');
+                  setAparaGuideOpen(true);
+                } else if (e.target.value === 'apara-13-days') {
+                  setKarmaGroup('apara');
+                }
               }}
               className="w-full max-w-full truncate text-base sm:text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none cursor-pointer"
             >
-              {KARMA_CATALOG.map((k) => (
+              {visibleKarmaOptions.map((k) => (
                 <option key={k.id} value={k.id}>
                   {lang === 'ta' ? `${k.tamil} (${k.durationTa})` : `${k.title} (${k.duration})`}
                 </option>
@@ -111,24 +159,78 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
         </div>
       </div>
 
-      {mode === 'express' && (
-        <div className="rounded-3xl bg-[#1B2A4A] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
-              <span className="w-2 h-2 rounded-full bg-[#FF453A] animate-pulse" />
-              {t.expressBannerTag}
-            </div>
-            <p className="text-sm sm:text-[15px] text-white/90 max-w-2xl">
-              {t.expressBannerDesc}
-            </p>
-          </div>
+      {/* Category Pills: Shubha / Pitru / Apara */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'all', label: t.karmaGroupAll },
+          { id: 'shubha', label: t.karmaGroupShubha },
+          { id: 'pitru', label: t.karmaGroupPitru },
+          { id: 'apara', label: t.karmaGroupApara },
+        ].map((grp) => (
           <button
+            key={grp.id}
             type="button"
-            onClick={() => setMode('all')}
-            className="shrink-0 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-medium text-white transition-colors cursor-pointer"
+            onClick={() => handleGroupChange(grp.id)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+              karmaGroup === grp.id
+                ? grp.id === 'apara'
+                  ? 'bg-[#1B2A4A] text-white border-[#1B2A4A]'
+                  : 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:border-[#B8860B]/40'
+            }`}
           >
-            {t.showAllSlots}
+            {grp.label}
           </button>
+        ))}
+      </div>
+
+      {/* Express Apara Banner + Calm Preparedness Guide */}
+      {(mode === 'express' || karmaGroup === 'apara') && (
+        <div className="rounded-3xl bg-[#1B2A4A] text-white p-5 sm:p-6 space-y-4 shadow-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                <span className="w-2 h-2 rounded-full bg-[#FF453A] animate-pulse" />
+                {t.expressBannerTag}
+              </div>
+              <p className="text-sm sm:text-[15px] text-white/90 max-w-2xl">
+                {t.expressBannerDesc}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAparaGuideOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-medium text-white cursor-pointer"
+              >
+                <HeartHandshake className="w-3.5 h-3.5" />
+                {t.aparaGuideTitle}
+                {aparaGuideOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+              {mode === 'express' && (
+                <button
+                  type="button"
+                  onClick={() => setMode('all')}
+                  className="px-4 py-2 rounded-full bg-white text-[#1B2A4A] text-xs font-semibold cursor-pointer"
+                >
+                  {t.showAllSlots}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {aparaGuideOpen && (
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-4 space-y-2 text-xs sm:text-[13px] text-white/90">
+              {t.aparaGuidePoints.map((pt, idx) => (
+                <p key={pt} className="flex items-start gap-2">
+                  <span className="w-5 h-5 rounded-full bg-white/15 text-amber-200 font-semibold flex items-center justify-center shrink-0 text-[11px]">
+                    {idx + 1}
+                  </span>
+                  <span>{pt}</span>
+                </p>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -189,6 +291,13 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
             </div>
           </div>
         </div>
+
+        {nriOnly && (
+          <div className="rounded-2xl bg-[#FBF4E4]/75 border border-[#B8860B]/25 px-3.5 py-2 text-xs text-[#5C4924] flex items-center gap-2">
+            <Globe2 className="w-4 h-4 text-[#B8860B] shrink-0" />
+            <span>{t.nriBridgeBadge}</span>
+          </div>
+        )}
 
         <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3`}>
           <div className="relative lg:col-span-1">
@@ -346,6 +455,11 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
                     <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FBF9F5] border border-black/[0.08] text-[#1D1D1F]">
                       {lang === 'ta' && sutraObj ? sutraObj.labelTa : `${v.sutra} Sutra`}
                     </span>
+                    {v.aparaReady && (
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1B2A4A]/10 text-[#1B2A4A] border border-[#1B2A4A]/20">
+                        {t.aparaCapableBadge}
+                      </span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 pt-2 text-xs text-[#6E6E73]">

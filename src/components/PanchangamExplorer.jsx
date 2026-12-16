@@ -1,20 +1,62 @@
 import React, { useMemo, useState } from 'react';
-import { Sun, Sunset, Clock, AlertCircle, Sparkles, Compass, Calendar } from 'lucide-react';
+import {
+  Sun,
+  Sunset,
+  Clock,
+  AlertCircle,
+  Sparkles,
+  Compass,
+  Calendar,
+  LocateFixed,
+  ArrowRight,
+} from 'lucide-react';
 import { CITIES } from '../data/sankalpData';
-import { getDailyPanchangam } from '../utils/panchangam';
+import {
+  getDailyPanchangam,
+  computeUpcomingSpecialDays,
+  createCustomGpsCity,
+} from '../utils/panchangam';
 
 export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
   const todayIso = new Date().toISOString().slice(0, 10);
   const [dateStr, setDateStr] = useState(todayIso);
   const [cityId, setCityId] = useState('chennai');
+  const [gpsCity, setGpsCity] = useState(null);
+  const [gpsError, setGpsError] = useState('');
   const [tradition, setTradition] = useState('Vakkiya');
   const [nityaMode, setNityaMode] = useState('apadadharma');
 
-  const city = useMemo(() => CITIES.find((c) => c.id === cityId) || CITIES[0], [cityId]);
+  const city = useMemo(() => {
+    if (gpsCity) return gpsCity;
+    return CITIES.find((c) => c.id === cityId) || CITIES[0];
+  }, [cityId, gpsCity]);
+
   const data = useMemo(
     () => getDailyPanchangam(dateStr, city, tradition),
     [dateStr, city, tradition]
   );
+
+  const upcomingDays = useMemo(
+    () => computeUpcomingSpecialDays(todayIso, city, tradition, 45),
+    [todayIso, city, tradition]
+  );
+
+  const handleLocateGps = () => {
+    setGpsError('');
+    if (!navigator.geolocation) {
+      setGpsError(t.gpsDeniedError);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsCity(createCustomGpsCity(pos.coords.latitude, pos.coords.longitude));
+      },
+      () => {
+        setGpsError(t.gpsDeniedError);
+      },
+      { timeout: 6000 }
+    );
+  };
 
   const activeMode = t.nityaModes[nityaMode] || t.nityaModes.apadadharma;
   const traditionDisplay = tradition === 'Vakkiya' ? t.vakkiyaOpt : t.drikOpt;
@@ -47,16 +89,33 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           </div>
 
           <select
-            value={cityId}
-            onChange={(e) => setCityId(e.target.value)}
+            value={gpsCity ? 'gps' : cityId}
+            onChange={(e) => {
+              setGpsCity(null);
+              setCityId(e.target.value);
+            }}
             className="min-h-[38px] rounded-xl bg-[#FBF9F5] border border-black/[0.08] px-3 py-1.5 text-base sm:text-sm font-medium text-[#1D1D1F]"
           >
+            {gpsCity && <option value="gps">{lang === 'ta' ? gpsCity.tamil : gpsCity.name}</option>}
             {CITIES.map((c) => (
               <option key={c.id} value={c.id}>
                 {lang === 'ta' ? c.tamil : c.name}
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={handleLocateGps}
+            className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+              gpsCity
+                ? 'bg-[#9E1B1B] text-white border-[#9E1B1B]'
+                : 'bg-[#FBF9F5] text-[#1D1D1F] border-black/[0.08] hover:border-[#B8860B]/40'
+            }`}
+          >
+            <LocateFixed className="w-3.5 h-3.5" />
+            <span>{t.useGpsBtn}</span>
+          </button>
 
           <div className="inline-flex p-0.5 rounded-full bg-[#F5F2EB] border border-black/[0.05]">
             {['Vakkiya', 'Drik'].map((tr) => (
@@ -74,6 +133,12 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           </div>
         </div>
       </div>
+
+      {gpsError && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2 text-xs text-amber-900">
+          {gpsError}
+        </div>
+      )}
 
       {/* Top Solar & Lunar Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -107,7 +172,7 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           </div>
           <p className="mt-2 text-2xl font-semibold tracking-tight text-[#1D1D1F]">{data.sunrise}</p>
           <p className="mt-1 text-xs text-[#6E6E73]">
-            {t.localHorizon} • {cityDisplay}
+            {gpsCity ? t.gpsActiveLabel : `${t.localHorizon} • ${cityDisplay}`}
           </p>
         </div>
 
@@ -165,7 +230,7 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           <div className="pt-2">
             <button
               type="button"
-              onClick={onBookMuhurtham}
+              onClick={() => onBookMuhurtham({ cityId: gpsCity ? undefined : city.id })}
               className="w-full py-3 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] text-white text-sm font-medium transition-colors cursor-pointer"
             >
               {t.bookMuhurthamCta(cityDisplay)}
@@ -216,6 +281,57 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           </div>
 
           <p className="text-[11px] text-[#6E6E73]">{t.panDisclaimer}</p>
+        </div>
+      </div>
+
+      {/* Upcoming Key Tithis (Next 45 Days) */}
+      <div className="apple-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 className="text-lg font-semibold text-[#1D1D1F]">{t.upcomingTitle}</h3>
+          <p className="text-xs sm:text-sm text-[#6E6E73] mt-0.5">{t.upcomingSub}</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {upcomingDays.slice(0, 6).map((item) => {
+            const badgeColor =
+              item.kind === 'amavasya'
+                ? 'bg-[#1B2A4A] text-white'
+                : item.kind === 'pournami'
+                ? 'bg-[#B8860B] text-white'
+                : 'bg-[#9E1B1B]/10 text-[#9E1B1B]';
+
+            const label =
+              item.kind === 'amavasya'
+                ? t.amavasyaDay
+                : item.kind === 'pournami'
+                ? t.pournamiDay
+                : t.ekadashiDay;
+
+            return (
+              <div
+                key={`${item.dateStr}-${item.kind}`}
+                className="rounded-2xl bg-[#FBF9F5] border border-black/[0.06] p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-1">
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${badgeColor}`}>
+                    {label}
+                  </span>
+                  <p className="text-sm font-semibold text-[#1D1D1F]">{item.dateStr}</p>
+                  <p className="text-xs text-[#6E6E73] truncate">
+                    {lang === 'ta' ? item.weekdayTa : item.weekday} • {t.suryodayam} {item.sunrise}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onBookMuhurtham({ karmaId: item.karmaId, preferredDate: item.dateStr })}
+                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-black/[0.1] text-xs font-medium text-[#1D1D1F] hover:border-[#9E1B1B]/40 cursor-pointer"
+                >
+                  <span>{t.upcomingBookBtn.replace(' →', '')}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

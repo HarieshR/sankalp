@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sankalp-pwa-v1';
+const CACHE_NAME = 'sankalp-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -30,6 +30,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never cache hidden ops route or backend API routes
+  if (url.pathname.startsWith('/ops') || url.pathname.startsWith('/api')) {
+    return;
+  }
 
   // Navigation requests: network-first with index.html offline fallback
   if (request.mode === 'navigate') {

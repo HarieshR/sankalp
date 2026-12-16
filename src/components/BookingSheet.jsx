@@ -9,8 +9,10 @@ import {
   ArrowRight,
   ArrowLeft,
   Sparkles,
+  Phone,
+  Users,
 } from 'lucide-react';
-import { CITIES, KARMA_CATALOG, SAMPRADAYAMS, SUTRAS } from '../data/sankalpData';
+import { CITIES, KARMA_CATALOG, SAMPRADAYAMS, SUTRAS, GOTHRA_PRAVARA, NAKSHATRAS } from '../data/sankalpData';
 import { checkSlotSafety } from '../utils/panchangam';
 
 export default function BookingSheet({
@@ -18,6 +20,7 @@ export default function BookingSheet({
   t,
   vadhyar,
   initialKarma,
+  initialDate,
   isExpressDefault,
   kartaProfile,
   onClose,
@@ -26,6 +29,7 @@ export default function BookingSheet({
   const [step, setStep] = useState(1);
   const [karmaId, setKarmaId] = useState(initialKarma?.id || KARMA_CATALOG[0].id);
   const [kartaName, setKartaName] = useState(kartaProfile.kartaName || '');
+  const [kartaPhone, setKartaPhone] = useState(kartaProfile.kartaPhone || '');
   const [gothram, setGothram] = useState(kartaProfile.gothram || '');
   const [nakshatram, setNakshatram] = useState(kartaProfile.nakshatram || '');
   const [jeerandhiNotes, setJeerandhiNotes] = useState(kartaProfile.jeerandhi || '');
@@ -34,21 +38,31 @@ export default function BookingSheet({
   const [address, setAddress] = useState(kartaProfile.address || '');
   const [stepError, setStepError] = useState('');
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const [dateStr, setDateStr] = useState(todayIso);
-  const [slotId, setSlotId] = useState(isExpressDefault ? 'express' : '06:00');
-  const [tradition, setTradition] = useState(vadhyar.panchangam[0] || 'Vakkiya');
-  const [includeSamagri, setIncludeSamagri] = useState(true);
-
   const karma = useMemo(
     () => KARMA_CATALOG.find((k) => k.id === karmaId) || KARMA_CATALOG[0],
     [karmaId]
   );
 
+  const [brahmanaCount, setBrahmanaCount] = useState(karma.brahmanasRecommended || 0);
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [dateStr, setDateStr] = useState(initialDate || todayIso);
+  const [slotId, setSlotId] = useState(isExpressDefault ? 'express' : '06:00');
+  const [tradition, setTradition] = useState(vadhyar.panchangam[0] || 'Vakkiya');
+  const [includeSamagri, setIncludeSamagri] = useState(true);
+
   const city = useMemo(
     () => CITIES.find((c) => c.id === vadhyar.cityId) || CITIES[0],
     [vadhyar.cityId]
   );
+
+  const matchedPravara = useMemo(() => {
+    const g = gothram.trim().toLowerCase();
+    if (!g) return null;
+    return GOTHRA_PRAVARA.find(
+      (item) => item.labelEn.toLowerCase().includes(g) || item.labelTa.includes(gothram.trim()) || g.includes(item.labelEn.toLowerCase())
+    );
+  }, [gothram]);
 
   const slotOptions = t.slots;
 
@@ -62,7 +76,8 @@ export default function BookingSheet({
 
   const handleNextStep = () => {
     if (step === 1) {
-      if (!kartaName.trim() || !gothram.trim() || !address.trim()) {
+      const digits = kartaPhone.replace(/\D/g, '');
+      if (!kartaName.trim() || digits.length < 10 || !gothram.trim() || !address.trim()) {
         setStepError(t.validationError);
         return;
       }
@@ -81,6 +96,7 @@ export default function BookingSheet({
       vadhyarNameTa: vadhyar.nameTa,
       patashala: vadhyar.patashala,
       patashalaTa: vadhyar.patashalaTa,
+      cityId: city.id,
       sampradayam: vadhyar.sampradayam,
       veda: vadhyar.veda,
       sutra: vadhyar.sutra,
@@ -92,15 +108,17 @@ export default function BookingSheet({
       slotLabel: slotObj?.label || slotId,
       tradition,
       kartaName: kartaName.trim(),
+      kartaPhone: kartaPhone.trim(),
       gothram: gothram.trim(),
       nakshatram: nakshatram.trim(),
       jeerandhiNotes: jeerandhiNotes.trim(),
+      brahmanaCount,
       isNriBooking,
       nriContact: isNriBooking ? nriContact.trim() : null,
       address: address.trim(),
       includeSamagri,
       samagriCount: karma.samagri.length,
-      stageIndex: 1,
+      stageIndex: 0,
     };
     onConfirmBooking(booking);
   };
@@ -188,7 +206,13 @@ export default function BookingSheet({
                 </span>
                 <select
                   value={karmaId}
-                  onChange={(e) => setKarmaId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setKarmaId(nextId);
+                    const nextK = KARMA_CATALOG.find((k) => k.id === nextId);
+                    if (nextK) setBrahmanaCount(nextK.brahmanasRecommended || 0);
+                    if (nextId === 'apara-karma') setSlotId('express');
+                  }}
                   className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#1D1D1F]"
                 >
                   {KARMA_CATALOG.map((k) => (
@@ -199,7 +223,7 @@ export default function BookingSheet({
                 </select>
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="block text-xs font-medium text-[#6E6E73] mb-1">{t.kartaName}</span>
                   <input
@@ -213,10 +237,32 @@ export default function BookingSheet({
                     className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
                 </label>
+
+                <label className="block">
+                  <span className="block text-xs font-medium text-[#6E6E73] mb-1 flex items-center gap-1">
+                    <Phone className="w-3 h-3 text-[#9E1B1B]" />
+                    {t.kartaPhone}
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    placeholder={t.kartaPhonePlaceholder}
+                    value={kartaPhone}
+                    onChange={(e) => {
+                      setKartaPhone(e.target.value);
+                      if (stepError) setStepError('');
+                    }}
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="block text-xs font-medium text-[#6E6E73] mb-1">{t.gothram}</span>
                   <input
                     type="text"
+                    list="sankalp-gothra-list"
                     placeholder={t.gothramPlaceholder}
                     value={gothram}
                     onChange={(e) => {
@@ -225,18 +271,37 @@ export default function BookingSheet({
                     }}
                     className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
+                  <datalist id="sankalp-gothra-list">
+                    {GOTHRA_PRAVARA.map((g) => (
+                      <option key={g.id} value={lang === 'ta' ? g.labelTa : g.labelEn} />
+                    ))}
+                  </datalist>
                 </label>
+
                 <label className="block">
                   <span className="block text-xs font-medium text-[#6E6E73] mb-1">{t.nakshatram}</span>
                   <input
                     type="text"
+                    list="sankalp-nakshatra-list"
                     placeholder={t.nakshatramPlaceholder}
                     value={nakshatram}
                     onChange={(e) => setNakshatram(e.target.value)}
                     className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
+                  <datalist id="sankalp-nakshatra-list">
+                    {NAKSHATRAS.map((n) => (
+                      <option key={n.en} value={lang === 'ta' ? n.ta : n.en} />
+                    ))}
+                  </datalist>
                 </label>
               </div>
+
+              {matchedPravara && (
+                <div className="rounded-xl bg-[#FBF4E4] border border-[#B8860B]/25 px-3.5 py-2 text-xs text-[#5C4924]">
+                  <strong>{t.pravaraMatchLabel}</strong>{' '}
+                  {lang === 'ta' ? matchedPravara.pravaraTa : matchedPravara.pravaraEn}
+                </div>
+              )}
 
               <label className="block">
                 <span className="block text-xs font-medium text-[#6E6E73] mb-1">
@@ -254,18 +319,38 @@ export default function BookingSheet({
                 />
               </label>
 
-              <label className="block">
-                <span className="block text-xs font-medium text-[#6E6E73] mb-1">
-                  {t.jeerandhiLabel}
-                </span>
-                <input
-                  type="text"
-                  placeholder={t.jeerandhiPlaceholder}
-                  value={jeerandhiNotes}
-                  onChange={(e) => setJeerandhiNotes(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
-                />
-              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="block text-xs font-medium text-[#6E6E73] mb-1">
+                    {t.jeerandhiLabel}
+                  </span>
+                  <input
+                    type="text"
+                    placeholder={t.jeerandhiPlaceholder}
+                    value={jeerandhiNotes}
+                    onChange={(e) => setJeerandhiNotes(e.target.value)}
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="block text-xs font-medium text-[#6E6E73] mb-1 flex items-center gap-1">
+                    <Users className="w-3 h-3 text-[#B8860B]" />
+                    {t.brahmanasLabel}
+                  </span>
+                  <select
+                    value={brahmanaCount}
+                    onChange={(e) => setBrahmanaCount(Number(e.target.value))}
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
+                  >
+                    {[0, 1, 2, 3, 4, 5].map((cnt) => (
+                      <option key={cnt} value={cnt}>
+                        {t.brahmanaCountText(cnt)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
               <div className="rounded-2xl bg-white border border-black/[0.08] p-4 space-y-2.5">
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
@@ -441,10 +526,18 @@ export default function BookingSheet({
                     </span>
                   </div>
                   <div className="flex justify-between gap-3 py-1 border-b border-black/[0.05]">
+                    <span className="text-[#6E6E73]">{t.kartaPhone.replace(' *', '')}</span>
+                    <span className="font-medium text-right">{kartaPhone}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 py-1 border-b border-black/[0.05]">
                     <span className="text-[#6E6E73]">{t.receiptDateSlot.replace(':', '')}</span>
                     <span className="font-medium text-right">
                       {dateStr} • {slotOptions.find((s) => s.id === slotId)?.label || slotId}
                     </span>
+                  </div>
+                  <div className="flex justify-between gap-3 py-1 border-b border-black/[0.05]">
+                    <span className="text-[#6E6E73]">{t.brahmanasLabel}</span>
+                    <span className="font-medium text-right">{t.brahmanaCountText(brahmanaCount)}</span>
                   </div>
                   <div className="flex justify-between gap-3 py-1">
                     <span className="text-[#6E6E73]">{t.receiptSamagri.replace(':', '')}</span>

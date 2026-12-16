@@ -19,17 +19,17 @@ export default function DemandBento({ lang, t, onExploreMarketplace }) {
     {
       icon: Flame,
       accent: 'text-[#9E1B1B] bg-[#9E1B1B]/10',
-      filter: { mode: 'scheduled', karmaId: 'grihapravesam' },
+      filter: { mode: 'scheduled', karmaGroup: 'shubha', karmaId: 'grihapravesam' },
     },
     {
       icon: CalendarClock,
       accent: 'text-[#B8860B] bg-[#B8860B]/12',
-      filter: { mode: 'scheduled', karmaId: 'amavasya-tharpanam' },
+      filter: { mode: 'scheduled', karmaGroup: 'pitru', karmaId: 'amavasya-tharpanam' },
     },
     {
       icon: HeartHandshake,
       accent: 'text-[#1B2A4A] bg-[#1B2A4A]/10',
-      filter: { mode: 'express', karmaId: 'apara-karma' },
+      filter: { mode: 'express', karmaGroup: 'apara', karmaId: 'apara-karma' },
     },
     {
       icon: Globe2,

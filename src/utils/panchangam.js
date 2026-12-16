@@ -1,4 +1,4 @@
-// Pure astronomical solar & Vedic Panchangam calculation engine for South Indian cities.
+// Pure astronomical solar & Vedic Panchangam calculation engine for South Indian cities & GPS coordinates.
 // Uses NOAA solar declination/equation-of-time approximations for local Sunrise/Sunset
 // and classical 8-part Vedic day division for Rahu Kalam, Yamagandam, Kuligai & Sangava Kala.
 
@@ -58,6 +58,18 @@ export function formatMinutes(totalMins) {
 
 export function formatWindow(startMin, endMin) {
   return `${formatMinutes(startMin)} – ${formatMinutes(endMin)}`;
+}
+
+export function createCustomGpsCity(lat, lng) {
+  return {
+    id: 'gps-current',
+    name: `My Location (${lat.toFixed(2)}°N, ${lng.toFixed(2)}°E)`,
+    tamil: `என் இருப்பிடம் (${lat.toFixed(2)}°N, ${lng.toFixed(2)}°E)`,
+    lat,
+    lng,
+    zones: ['Current GPS'],
+    zonesTa: ['தற்போதைய இடம்'],
+  };
 }
 
 export function computeSolarTimes(dateStr, lat, lng, tzOffsetHours = 5.5) {
@@ -198,6 +210,35 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
     kuligai,
     lunar,
   };
+}
+
+export function computeUpcomingSpecialDays(startDateStr, city, tradition = 'Vakkiya', horizonDays = 45) {
+  const [y, m, d] = startDateStr.split('-').map(Number);
+  const startUtc = Date.UTC(y, m - 1, d, 0, 0, 0);
+  const results = [];
+
+  for (let offset = 0; offset < horizonDays; offset += 1) {
+    const cur = new Date(startUtc + offset * 86400000);
+    const iso = cur.toISOString().slice(0, 10);
+    const lunar = computeLunarTithi(iso, tradition);
+    if (lunar.isAmavasya || lunar.isPournami || lunar.isEkadashi) {
+      const solar = computeSolarTimes(iso, city.lat, city.lng);
+      const kind = lunar.isAmavasya ? 'amavasya' : lunar.isPournami ? 'pournami' : 'ekadashi';
+      results.push({
+        dateStr: iso,
+        kind,
+        karmaId: lunar.isAmavasya ? 'amavasya-tharpanam' : lunar.isPournami ? 'sudarshana-homam' : 'ganapathi-homam',
+        weekday: WEEKDAYS[solar.weekdayIdx],
+        weekdayTa: WEEKDAYS_TA[solar.weekdayIdx],
+        paksha: lunar.paksha,
+        pakshaTa: lunar.pakshaTa,
+        tithiName: lunar.tithiName,
+        tithiNameTa: lunar.tithiNameTa,
+        sunrise: formatMinutes(solar.sunriseMin),
+      });
+    }
+  }
+  return results;
 }
 
 export function checkSlotSafety(dateStr, startHour24, durationMins, city, tradition = 'Vakkiya', lang = 'ta') {
