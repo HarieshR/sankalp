@@ -12,6 +12,8 @@ import {
   MessageCircle,
   ChevronDown,
   ChevronUp,
+  CalendarPlus,
+  Home,
 } from 'lucide-react';
 import {
   SAMPRADAYAMS,
@@ -20,6 +22,7 @@ import {
   GOTHRA_PRAVARA,
   NAKSHATRAS,
 } from '../data/sankalpData';
+import { buildIcsCalendarEvent } from '../utils/panchangam';
 
 const CHECKLIST_STORAGE_KEY = 'sankalp_samagri_checks_v1';
 
@@ -137,6 +140,29 @@ export default function KartaVault({
         ? `சங்கல்பம் முன்பதிவு (${b.id})\nகர்மா: ${title}\nபிரஹஸ்பதி: ${vadhyarDisplay}\nதேதி & நேரம்: ${b.dateStr} • ${b.slotLabel}\nகர்த்தா: ${b.kartaName} (${b.gothram})\nமுகவரி: ${b.address}\nசாமக்ரி: ${b.includeSamagri ? 'தொகுப்பு தேவை' : 'குடும்ப ஏற்பாடு'}`
         : `Sankalp Confirmation (${b.id})\nCeremony: ${title}\nVadhyar: ${vadhyarDisplay}\nDate & Slot: ${b.dateStr} • ${b.slotLabel}\nKarta: ${b.kartaName} (${b.gothram})\nAddress: ${b.address}\nSamagri: ${b.includeSamagri ? 'Kit Requested' : 'Family Arranged'}`;
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
+
+  const downloadBookingIcs = (b) => {
+    const title = lang === 'ta' && b.karmaTitleTa ? b.karmaTitleTa : b.karmaTitle;
+    const vadhyarDisplay = lang === 'ta' && b.vadhyarNameTa ? b.vadhyarNameTa : b.vadhyarName;
+    const ics = buildIcsCalendarEvent({
+      uid: `${b.id}@sankalp`,
+      title: `Sankalp: ${title}`,
+      description: `${vadhyarDisplay} • Karta: ${b.kartaName} (${b.gothram}) • ${b.slotLabel}`,
+      location: b.address,
+      dateStr: b.dateStr,
+      startTime24: b.slotId || '06:30',
+      durationMins: 120,
+    });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sankalp-${b.id}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -362,9 +388,13 @@ export default function KartaVault({
               const title = lang === 'ta' && b.karmaTitleTa ? b.karmaTitleTa : b.karmaTitle;
               const vadhyarDisplay = lang === 'ta' && b.vadhyarNameTa ? b.vadhyarNameTa : b.vadhyarName;
               const karmaObj = KARMA_CATALOG.find((k) => k.id === b.karmaId) || KARMA_CATALOG[0];
+              const homePrepList = (lang === 'ta' ? karmaObj.homePrepTa : karmaObj.homePrep) || [];
               const samagriList = lang === 'ta' ? karmaObj.samagriTa : karmaObj.samagri;
               const checkedMap = samagriChecks[b.id] || {};
-              const checkedCount = samagriList.filter((_, i) => Boolean(checkedMap[i])).length;
+              const totalChecklistCount = homePrepList.length + samagriList.length;
+              const checkedCount =
+                homePrepList.filter((_, i) => Boolean(checkedMap[`prep-${i}`])).length +
+                samagriList.filter((_, i) => Boolean(checkedMap[i])).length;
               const isChecklistOpen = openChecklistId === b.id;
 
               return (
@@ -435,26 +465,55 @@ export default function KartaVault({
                         {t.samagriToggleLabel}
                       </span>
                       <span className="inline-flex items-center gap-2 text-[#6E6E73]">
-                        <span>{t.samagriProgress(checkedCount, samagriList.length)}</span>
+                        <span>{t.samagriProgress(checkedCount, totalChecklistCount)}</span>
                         {isChecklistOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </span>
                     </button>
 
                     {isChecklistOpen && (
-                      <div className="px-4 pb-3.5 pt-2 border-t border-black/[0.05] grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {samagriList.map((item, idx) => (
-                          <label key={item} className="flex items-start gap-2 text-xs text-[#1D1D1F] cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(checkedMap[idx])}
-                              onChange={() => toggleSamagriItem(b.id, idx)}
-                              className="mt-0.5 rounded accent-[#9E1B1B]"
-                            />
-                            <span className={checkedMap[idx] ? 'line-through text-[#86868B]' : ''}>
-                              {item}
-                            </span>
-                          </label>
-                        ))}
+                      <div className="px-4 pb-3.5 pt-2.5 border-t border-black/[0.05] space-y-3">
+                        {homePrepList.length > 0 && (
+                          <div className="space-y-1.5">
+                            <p className="text-[11px] font-semibold text-[#9E1B1B] flex items-center gap-1.5">
+                              <Home className="w-3.5 h-3.5" />
+                              <span>{t.homePrepTitle}</span>
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {homePrepList.map((item, idx) => (
+                                <label key={item} className="flex items-start gap-2 text-xs text-[#1D1D1F] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(checkedMap[`prep-${idx}`])}
+                                    onChange={() => toggleSamagriItem(b.id, `prep-${idx}`)}
+                                    className="mt-0.5 rounded accent-[#9E1B1B]"
+                                  />
+                                  <span className={checkedMap[`prep-${idx}`] ? 'line-through text-[#86868B]' : ''}>
+                                    {item}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-semibold text-[#7A5400]">{t.kitItemsTitle}</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {samagriList.map((item, idx) => (
+                              <label key={item} className="flex items-start gap-2 text-xs text-[#1D1D1F] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(checkedMap[idx])}
+                                  onChange={() => toggleSamagriItem(b.id, idx)}
+                                  className="mt-0.5 rounded accent-[#9E1B1B]"
+                                />
+                                <span className={checkedMap[idx] ? 'line-through text-[#86868B]' : ''}>
+                                  {item}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -464,6 +523,14 @@ export default function KartaVault({
                       {t.kartaPrefix} <strong className="text-[#1D1D1F]">{b.kartaName}</strong> ({b.gothram})
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => downloadBookingIcs(b)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBF9F5] border border-black/[0.08] text-[#5C4924] hover:border-[#B8860B]/45 font-medium cursor-pointer"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" />
+                        {t.addToCalendarBtn}
+                      </button>
                       <a
                         href={buildWhatsappUrl(b)}
                         target="_blank"
@@ -521,7 +588,7 @@ export default function KartaVault({
                   : activeReceipt.vadhyarName}
               </p>
               <p>
-                <strong>{t.receiptPatashala}</strong>{' '}
+                <strong>{t.receiptLineage}</strong>{' '}
                 {lang === 'ta' && activeReceipt.patashalaTa
                   ? activeReceipt.patashalaTa
                   : activeReceipt.patashala}

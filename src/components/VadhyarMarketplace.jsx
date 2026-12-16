@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   Search,
-  CheckCircle2,
+  Award,
   MapPin,
   Clock,
   Users,
@@ -12,6 +12,9 @@ import {
   HeartHandshake,
   ChevronDown,
   ChevronUp,
+  PackageCheck,
+  Home,
+  X,
 } from 'lucide-react';
 import { VADHYARS, SAMPRADAYAMS, SUTRAS, CITIES, KARMA_CATALOG } from '../data/sankalpData';
 import { getPublicApprovedPractitioners } from '../lib/sankalpBackend';
@@ -28,6 +31,7 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
   const [search, setSearch] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [aparaGuideOpen, setAparaGuideOpen] = useState(initialFilter?.mode === 'express');
+  const [prepModalOpen, setPrepModalOpen] = useState(false);
 
   useEffect(() => {
     if (!initialFilter) return;
@@ -129,33 +133,44 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
           <p className="mt-2 text-sm sm:text-base text-[#6E6E73]">{t.mktSub}</p>
         </div>
 
-        <div className="apple-card rounded-2xl px-4 py-2.5 flex items-center gap-3 w-full md:w-auto min-w-0">
-          <Sparkles className="w-4 h-4 text-[#B8860B] shrink-0" />
-          <div className="min-w-0 flex-1">
-            <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">
-              {t.selectedKarmaLabel}
-            </span>
-            <select
-              value={selectedKarma.id}
-              onChange={(e) => {
-                setKarmaId(e.target.value);
-                if (e.target.value === 'apara-karma') {
-                  setMode('express');
-                  setKarmaGroup('apara');
-                  setAparaGuideOpen(true);
-                } else if (e.target.value === 'apara-13-days') {
-                  setKarmaGroup('apara');
-                }
-              }}
-              className="w-full max-w-full truncate text-base sm:text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none cursor-pointer"
-            >
-              {visibleKarmaOptions.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {lang === 'ta' ? `${k.tamil} (${k.durationTa})` : `${k.title} (${k.duration})`}
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+          <div className="apple-card rounded-2xl px-4 py-2.5 flex items-center gap-3 w-full md:w-auto min-w-0">
+            <Sparkles className="w-4 h-4 text-[#B8860B] shrink-0" />
+            <div className="min-w-0 flex-1">
+              <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">
+                {t.selectedKarmaLabel}
+              </span>
+              <select
+                value={selectedKarma.id}
+                onChange={(e) => {
+                  setKarmaId(e.target.value);
+                  if (e.target.value === 'apara-karma') {
+                    setMode('express');
+                    setKarmaGroup('apara');
+                    setAparaGuideOpen(true);
+                  } else if (e.target.value === 'apara-13-days') {
+                    setKarmaGroup('apara');
+                  }
+                }}
+                className="w-full max-w-full truncate text-base sm:text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none cursor-pointer"
+              >
+                {visibleKarmaOptions.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {lang === 'ta' ? `${k.tamil} (${k.durationTa})` : `${k.title} (${k.duration})`}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setPrepModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-white border border-[#B8860B]/30 hover:border-[#9E1B1B]/45 text-xs font-medium text-[#7A5400] shadow-xs cursor-pointer shrink-0"
+          >
+            <PackageCheck className="w-4 h-4 text-[#B8860B]" />
+            <span>{t.viewPrepGuideBtn}</span>
+          </button>
         </div>
       </div>
 
@@ -375,18 +390,50 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
         </span>
       </div>
 
+      {/* Sankalp Smart Auto-Match Option */}
+      <div className="silk-velvet-card rounded-3xl p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E9C46A] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" />
+            {t.autoAssignCardTitle}
+          </p>
+          <h3 className="text-base sm:text-lg font-semibold text-white">
+            {t.autoAssignBannerTitle}
+          </h3>
+          <p className="text-xs sm:text-[13px] text-white/80 leading-relaxed">
+            {t.autoAssignBannerDesc}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onSelectVadhyar(null, selectedKarma, mode === 'express', cityId !== 'all' ? cityId : undefined)}
+          className="kumkum-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white cursor-pointer shrink-0"
+        >
+          {t.autoAssignBtn}
+        </button>
+      </div>
+
       {/* Vadhyar Cards Grid */}
       {filtered.length === 0 ? (
         <div className="apple-card rounded-3xl p-10 sm:p-12 text-center space-y-4">
           <p className="text-lg font-semibold text-[#1D1D1F]">{t.noMatchTitle}</p>
           <p className="text-sm text-[#6E6E73] max-w-md mx-auto">{t.noMatchSub}</p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="px-5 py-2.5 rounded-full bg-[#1D1D1F] text-white text-sm font-medium cursor-pointer"
-          >
-            {t.showAllBtn}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectVadhyar(null, selectedKarma, mode === 'express', cityId !== 'all' ? cityId : undefined)}
+              className="kumkum-btn px-5 py-2.5 rounded-full text-white text-sm font-medium cursor-pointer"
+            >
+              {t.autoAssignBtn}
+            </button>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-5 py-2.5 rounded-full bg-[#1D1D1F] text-white text-sm font-medium cursor-pointer"
+            >
+              {t.showAllBtn}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -409,9 +456,9 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
                           {v.initials}
                         </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {t.verifiedBadge}
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7A5400] bg-[#FBF4E4] border border-[#B8860B]/30 px-2.5 py-1 rounded-full">
+                        <Award className="w-3 h-3 text-[#B8860B]" />
+                        {t.expBadge(v.experienceYears || 12)}
                       </span>
                     </div>
 
@@ -435,9 +482,9 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
                       </div>
                     </div>
 
-                    <span className="hidden sm:inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">
-                      <CheckCircle2 className="w-3 h-3" />
-                      {t.verifiedBadge}
+                    <span className="hidden sm:inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#7A5400] bg-[#FBF4E4] border border-[#B8860B]/30 px-2.5 py-1 rounded-full">
+                      <Award className="w-3 h-3 text-[#B8860B]" />
+                      {t.expBadge(v.experienceYears || 12)}
                     </span>
                   </div>
 
@@ -516,6 +563,96 @@ export default function VadhyarMarketplace({ lang, t, initialFilter, onSelectVad
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* Household Prep & Samagri Guide Modal */}
+      {prepModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/45 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Household Preparation and Samagri Guide"
+        >
+          <div className="w-full max-w-2xl bg-[#FBF9F5] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-black/[0.08] overflow-hidden max-h-[90dvh] flex flex-col">
+            <div className="bg-white px-5 sm:px-6 py-4 border-b border-black/[0.06] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9E1B1B]">
+                  {lang === 'ta' ? selectedKarma.categoryTa : selectedKarma.category} •{' '}
+                  {lang === 'ta' ? selectedKarma.durationTa : selectedKarma.duration}
+                </p>
+                <h3 className="text-base sm:text-lg font-semibold text-[#1D1D1F]">
+                  {lang === 'ta' ? selectedKarma.tamil : selectedKarma.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrepModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center text-[#1D1D1F] cursor-pointer"
+                aria-label={t.closeDialog}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm">
+              <p className="text-xs sm:text-sm text-[#6E6E73] leading-relaxed">
+                {lang === 'ta' ? selectedKarma.summaryTa : selectedKarma.summary}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-white border border-black/[0.08] p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#9E1B1B] flex items-center gap-1.5">
+                    <Home className="w-4 h-4 shrink-0" />
+                    <span>{t.homePrepTitle}</span>
+                  </p>
+                  <ul className="space-y-1.5 text-xs text-[#1D1D1F]">
+                    {((lang === 'ta' ? selectedKarma.homePrepTa : selectedKarma.homePrep) || []).map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#9E1B1B] mt-1.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl bg-white border border-black/[0.08] p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#7A5400] flex items-center gap-1.5">
+                    <PackageCheck className="w-4 h-4 text-[#B8860B] shrink-0" />
+                    <span>{t.kitItemsTitle}</span>
+                  </p>
+                  <ul className="space-y-1.5 text-xs text-[#1D1D1F]">
+                    {((lang === 'ta' ? selectedKarma.samagriTa : selectedKarma.samagri) || []).map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B8860B] mt-1.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white px-5 sm:px-6 py-4 border-t border-black/[0.06] flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setPrepModalOpen(false)}
+                className="px-4 py-2 rounded-full border border-black/[0.1] text-xs sm:text-sm font-medium text-[#1D1D1F] cursor-pointer"
+              >
+                {t.closeDialog}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPrepModalOpen(false);
+                  onSelectVadhyar(null, selectedKarma, mode === 'express', cityId !== 'all' ? cityId : undefined);
+                }}
+                className="kumkum-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white cursor-pointer"
+              >
+                {t.autoAssignBtn}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

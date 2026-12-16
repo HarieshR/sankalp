@@ -1,5 +1,6 @@
 // Pure astronomical solar & Vedic Panchangam calculation engine for South Indian cities & GPS coordinates.
-// Uses NOAA solar declination/equation-of-time approximations for local Sunrise/Sunset
+// Uses NOAA solar declination/equation-of-time approximations for local Sunrise/Sunset,
+// sidereal/synodic lunar approximations for Tithi, Nakshatra, Tamil solar month,
 // and classical 8-part Vedic day division for Rahu Kalam, Yamagandam, Kuligai & Sangava Kala.
 
 const RAD = Math.PI / 180;
@@ -25,6 +26,37 @@ const TITHI_NAMES_TA = [
   'பிரதமை', 'துவிதியை', 'திருதியை', 'சதுர்த்தி', 'பஞ்சமி',
   'சஷ்டி', 'சப்தமி', 'அஷ்டமி', 'நவமி', 'தசமி',
   'ஏகாதசி', 'துவாதசி', 'திரயோதசி', 'சதுர்தசி', 'அமாவாசை',
+];
+
+const NAKSHATRA_NAMES = [
+  'Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashirsha', 'Ardra',
+  'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni',
+  'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha',
+  'Moola', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta',
+  'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati',
+];
+
+const NAKSHATRA_NAMES_TA = [
+  'அஸ்வினி', 'பரணி', 'கார்த்திகை', 'ரோஹிணி', 'மிருகசீரிஷம்', 'திருவாதிரை',
+  'புனர்பூசம்', 'பூசம்', 'ஆயில்யம்', 'மகம்', 'பூரம்', 'உத்திரம்',
+  'ஹஸ்தம்', 'சித்திரை', 'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை',
+  'மூலம்', 'பூராடம்', 'உத்திராடம்', 'திருவோணம்', 'அவிட்டம்',
+  'சதயம்', 'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி',
+];
+
+const TAMIL_MONTHS = [
+  { ta: 'தை', en: 'Thai', approxStartMonth: 1, approxStartDay: 15 },
+  { ta: 'மாசி', en: 'Maasi', approxStartMonth: 2, approxStartDay: 13 },
+  { ta: 'பங்குனி', en: 'Panguni', approxStartMonth: 3, approxStartDay: 15 },
+  { ta: 'சித்திரை', en: 'Chithirai', approxStartMonth: 4, approxStartDay: 14 },
+  { ta: 'வைகாசி', en: 'Vaikasi', approxStartMonth: 5, approxStartDay: 15 },
+  { ta: 'ஆனி', en: 'Aani', approxStartMonth: 6, approxStartDay: 15 },
+  { ta: 'ஆடி', en: 'Aadi', approxStartMonth: 7, approxStartDay: 17 },
+  { ta: 'ஆவணி', en: 'Avani', approxStartMonth: 8, approxStartDay: 17 },
+  { ta: 'புரட்டாசி', en: 'Purattasi', approxStartMonth: 9, approxStartDay: 17 },
+  { ta: 'ஐப்பசி', en: 'Aippasi', approxStartMonth: 10, approxStartDay: 18 },
+  { ta: 'கார்த்திகை', en: 'Karthigai', approxStartMonth: 11, approxStartDay: 17 },
+  { ta: 'மார்கழி', en: 'Margazhi', approxStartMonth: 12, approxStartDay: 16 },
 ];
 
 const WEEKDAYS = [
@@ -69,6 +101,34 @@ export function createCustomGpsCity(lat, lng) {
     lng,
     zones: ['Current GPS'],
     zonesTa: ['தற்போதைய இடம்'],
+  };
+}
+
+export function computeTamilMonth(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const targetUtc = Date.UTC(y, m - 1, d);
+  // Build candidate month starts across y-1..y+1 to find closest preceding Sankramana
+  const starts = [];
+  for (const yr of [y - 1, y, y + 1]) {
+    for (const tm of TAMIL_MONTHS) {
+      starts.push({
+        ...tm,
+        ms: Date.UTC(yr, tm.approxStartMonth - 1, tm.approxStartDay),
+      });
+    }
+  }
+  starts.sort((a, b) => a.ms - b.ms);
+  let active = starts[0];
+  for (const s of starts) {
+    if (s.ms <= targetUtc) active = s;
+    else break;
+  }
+  const dayInMonth = Math.floor((targetUtc - active.ms) / 86400000) + 1;
+  return {
+    monthTa: active.ta,
+    monthEn: active.en,
+    day: dayInMonth,
+    isMasaPirappu: dayInMonth === 1,
   };
 }
 
@@ -123,6 +183,7 @@ export function computeLunarTithi(dateStr, tradition = 'Drik') {
   const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0);
   const refNewMoonMs = Date.UTC(2026, 11, 9, 0, 52, 0);
   const synodicDays = 29.530588853;
+  const siderealDays = 27.321661;
   const elapsedDays = (targetMs - refNewMoonMs) / 86400000;
   const cyclePos = ((elapsedDays % synodicDays) + synodicDays) % synodicDays;
 
@@ -134,15 +195,23 @@ export function computeLunarTithi(dateStr, tradition = 'Drik') {
   const name = TITHI_NAMES[tithiIndex];
   const tithiNameTa = TITHI_NAMES_TA[tithiIndex];
 
+  // Sidereal nakshatra estimation anchored to Purva Bhadrapada/Uttara Bhadrapada around Shukla Ashtami Dec 17 2026
+  const refNakIndex = 24;
+  const siderealPos = ((elapsedDays % siderealDays) + siderealDays) % siderealDays;
+  const nakIndex = (Math.floor((siderealPos / siderealDays) * 27) + refNakIndex - 7 + 27) % 27;
+
   return {
     paksha,
     pakshaTa,
     tithiName: name,
     tithiNameTa,
     tithiNumber: (tithiIndex % 15) + 1,
+    nakshatra: NAKSHATRA_NAMES[nakIndex],
+    nakshatraTa: NAKSHATRA_NAMES_TA[nakIndex],
     isAmavasya: name === 'Amavasya',
     isPournami: name === 'Pournami',
     isEkadashi: name === 'Ekadashi',
+    isPradosham: name === 'Trayodashi',
   };
 }
 
@@ -188,10 +257,12 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
   };
 
   const lunar = computeLunarTithi(dateStr, tradition);
+  const tamilCalendar = computeTamilMonth(dateStr);
 
   return {
     dateStr,
     tradition,
+    tamilCalendar,
     cityName: city.name,
     cityNameTa: city.tamil || city.name,
     weekday: WEEKDAYS[weekdayIdx],
@@ -212,7 +283,7 @@ export function getDailyPanchangam(dateStr, city, tradition = 'Vakkiya') {
   };
 }
 
-export function computeUpcomingSpecialDays(startDateStr, city, tradition = 'Vakkiya', horizonDays = 45) {
+export function computeUpcomingSpecialDays(startDateStr, city, tradition = 'Vakkiya', horizonDays = 90) {
   const [y, m, d] = startDateStr.split('-').map(Number);
   const startUtc = Date.UTC(y, m - 1, d, 0, 0, 0);
   const results = [];
@@ -221,24 +292,70 @@ export function computeUpcomingSpecialDays(startDateStr, city, tradition = 'Vakk
     const cur = new Date(startUtc + offset * 86400000);
     const iso = cur.toISOString().slice(0, 10);
     const lunar = computeLunarTithi(iso, tradition);
-    if (lunar.isAmavasya || lunar.isPournami || lunar.isEkadashi) {
+    const tamilCal = computeTamilMonth(iso);
+
+    const flags = [];
+    if (lunar.isAmavasya) flags.push({ kind: 'amavasya', karmaId: 'amavasya-tharpanam' });
+    if (tamilCal.isMasaPirappu) flags.push({ kind: 'masapirappu', karmaId: 'amavasya-tharpanam' });
+    if (lunar.isEkadashi) flags.push({ kind: 'ekadashi', karmaId: 'ganapathi-homam' });
+    if (lunar.isPradosham) flags.push({ kind: 'pradosham', karmaId: 'sudarshana-homam' });
+    if (lunar.isPournami) flags.push({ kind: 'pournami', karmaId: 'sudarshana-homam' });
+
+    if (flags.length > 0) {
       const solar = computeSolarTimes(iso, city.lat, city.lng);
-      const kind = lunar.isAmavasya ? 'amavasya' : lunar.isPournami ? 'pournami' : 'ekadashi';
-      results.push({
-        dateStr: iso,
-        kind,
-        karmaId: lunar.isAmavasya ? 'amavasya-tharpanam' : lunar.isPournami ? 'sudarshana-homam' : 'ganapathi-homam',
-        weekday: WEEKDAYS[solar.weekdayIdx],
-        weekdayTa: WEEKDAYS_TA[solar.weekdayIdx],
-        paksha: lunar.paksha,
-        pakshaTa: lunar.pakshaTa,
-        tithiName: lunar.tithiName,
-        tithiNameTa: lunar.tithiNameTa,
-        sunrise: formatMinutes(solar.sunriseMin),
-      });
+      for (const fl of flags) {
+        results.push({
+          dateStr: iso,
+          kind: fl.kind,
+          karmaId: fl.karmaId,
+          tamilMonthTa: `${tamilCal.monthTa} ${tamilCal.day}`,
+          tamilMonthEn: `${tamilCal.monthEn} ${tamilCal.day}`,
+          weekday: WEEKDAYS[solar.weekdayIdx],
+          weekdayTa: WEEKDAYS_TA[solar.weekdayIdx],
+          paksha: lunar.paksha,
+          pakshaTa: lunar.pakshaTa,
+          tithiName: lunar.tithiName,
+          tithiNameTa: lunar.tithiNameTa,
+          sunrise: formatMinutes(solar.sunriseMin),
+        });
+      }
     }
   }
   return results;
+}
+
+export function buildIcsCalendarEvent({
+  uid,
+  title,
+  description = '',
+  location = '',
+  dateStr,
+  startTime24 = '06:30',
+  durationMins = 90,
+}) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [hh, mm] = startTime24 === 'express' ? [9, 0] : startTime24.split(':').map(Number);
+  const startUtc = new Date(Date.UTC(y, m - 1, d, hh, mm, 0) - 5.5 * 3600000);
+  const endUtc = new Date(startUtc.getTime() + Number(durationMins || 90) * 60000);
+  const fmt = (dt) => dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const esc = (s) => String(s || '').replace(/\n/g, '\\n').replace(/,/g, '\\,');
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Sankalp//Vaideega Almanac//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${uid || `${dateStr}-${Date.now()}@sankalp`}`,
+    `DTSTAMP:${fmt(new Date())}`,
+    `DTSTART:${fmt(startUtc)}`,
+    `DTEND:${fmt(endUtc)}`,
+    `SUMMARY:${esc(title)}`,
+    `DESCRIPTION:${esc(description)}`,
+    `LOCATION:${esc(location)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
 }
 
 export function checkSlotSafety(dateStr, startHour24, durationMins, city, tradition = 'Vakkiya', lang = 'ta') {

@@ -10,6 +10,7 @@ import {
   Sparkles,
   FileText,
   Lock,
+  MessageCircle,
 } from 'lucide-react';
 import { CITIES, KARMA_CATALOG } from '../data/sankalpData';
 import { UI_TEXT } from '../data/i18n';
@@ -35,6 +36,7 @@ export default function SuperAdminConsole({ lang, ot, session, data, onRefresh }
   const [inviteUses, setInviteUses] = useState(5);
   const [quoteEdits, setQuoteEdits] = useState({});
   const [utrEdits, setUtrEdits] = useState({});
+  const [bookingFilter, setBookingFilter] = useState('all');
   const publicT = UI_TEXT[lang] || UI_TEXT.ta;
 
   const accounts = data.accounts || [];
@@ -146,6 +148,39 @@ export default function SuperAdminConsole({ lang, ot, session, data, onRefresh }
       {/* TAB 1: Bookings Dispatch & Assignment */}
       {tab === 'bookings' && (
         <div className="space-y-4">
+          {bookings.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'all', label: `${ot.bookingFilterAll} (${bookings.length})` },
+                {
+                  id: 'unassigned',
+                  label: `${ot.bookingFilterUnassigned} (${bookings.filter((x) => !x.assignedPractitionerId && x.stageIndex < 4).length})`,
+                },
+                {
+                  id: 'active',
+                  label: `${ot.bookingFilterActive} (${bookings.filter((x) => x.stageIndex < 4).length})`,
+                },
+                {
+                  id: 'settled',
+                  label: `${ot.bookingFilterSettled} (${bookings.filter((x) => x.stageIndex >= 4).length})`,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setBookingFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-medium border cursor-pointer transition-all ${
+                    bookingFilter === f.id
+                      ? 'bg-[#9E1B1B] text-white border-[#9E1B1B]'
+                      : 'bg-white text-[#6E6E73] border-black/[0.08] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {bookings.length === 0 ? (
             <div className="apple-card rounded-3xl p-8 text-center text-sm text-[#6E6E73]">
               {lang === 'ta'
@@ -153,11 +188,35 @@ export default function SuperAdminConsole({ lang, ot, session, data, onRefresh }
                 : 'No customer bookings yet. Submit a test reservation from the public site and it will appear here immediately.'}
             </div>
           ) : (
-            bookings.map((b) => {
+            bookings
+              .filter((b) => {
+                if (bookingFilter === 'unassigned') return !b.assignedPractitionerId && b.stageIndex < 4;
+                if (bookingFilter === 'active') return b.stageIndex < 4;
+                if (bookingFilter === 'settled') return b.stageIndex >= 4;
+                return true;
+              })
+              .map((b) => {
               const assignedPracId = b.assignedPractitionerId || '';
+              const assignedPrac = practitioners.find((p) => p.id === assignedPracId);
               const suggested = getSuggestedQuote(assignedPracId, b.karmaId, b.includeSamagri);
               const quoteVal = quoteEdits[b.id] ?? b.agreedAmountInr ?? suggested ?? '';
               const refMgr = accounts.find((a) => a.id === b.referringManagerId);
+              const cityLabel = CITIES.find((c) => c.id === b.cityId)?.name || b.cityId;
+              const waDispatchText = encodeURIComponent(
+                `Sankalp Dispatch ${b.id}\n` +
+                  `Karma: ${b.karmaTitle} (${b.karmaTitleTa})\n` +
+                  `Date: ${b.dateStr} | Slot: ${b.slotLabel}\n` +
+                  `Karta: ${b.kartaName} (${b.gothram}) • Nakshatram: ${b.nakshatram || '-'}\n` +
+                  `Phone: ${b.kartaPhone || '-'}\n` +
+                  `City/Address: ${cityLabel} - ${b.address}\n` +
+                  `Samagri: ${b.includeSamagri ? 'Bring Kit' : 'Karta Own'} | Brahmanas: +${b.brahmanaCount || 0}` +
+                  (quoteVal ? `\nSettled Dakshina: Rs.${quoteVal}` : '')
+              );
+              const waPhoneDigits = assignedPrac?.phone?.replace(/\D/g, '');
+              const waUrl =
+                waPhoneDigits && waPhoneDigits.length === 10
+                  ? `https://wa.me/91${waPhoneDigits}?text=${waDispatchText}`
+                  : `https://wa.me/?text=${waDispatchText}`;
 
               return (
                 <div key={b.id} className="apple-card rounded-3xl p-5 space-y-4">
@@ -266,6 +325,16 @@ export default function SuperAdminConsole({ lang, ot, session, data, onRefresh }
                           {b.stageIndex === 3 ? ot.completeSettle : ot.markNextStage}
                         </button>
                       )}
+
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium hover:bg-emerald-100"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        {ot.whatsappDispatchBtn}
+                      </a>
                     </div>
                   </div>
 

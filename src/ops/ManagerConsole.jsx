@@ -258,7 +258,7 @@ export default function ManagerConsole({ lang, ot, session, data, onRefresh }) {
               type="text"
               value={form.patashala}
               onChange={(e) => setForm({ ...form, patashala: e.target.value })}
-              placeholder="Patashala Name"
+              placeholder={ot.patashalaLabel}
               className="w-full min-h-[40px] rounded-xl bg-[#FBF9F5] border border-black/[0.08] px-3 py-1.5 text-xs"
             />
           </label>

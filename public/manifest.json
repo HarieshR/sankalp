@@ -2,13 +2,13 @@
   "name": "சங்கல்பம் • Sankalp",
   "short_name": "சங்கல்பம்",
   "lang": "ta",
-  "description": "வேத பாடசாலை சான்று பெற்ற வைதீக வாத்தியார்களை உங்கள் சம்பிரதாயம், வேதம் மற்றும் முகூர்த்தத்திற்கேற்ப முன்பதிவு செய்யும் செயலி.",
+  "description": "அனுபவமிக்க வைதீக வாத்தியார்களை உங்கள் சம்பிரதாயம், வேதம் மற்றும் முகூர்த்தத்திற்கேற்ப முன்பதிவு செய்யும் செயலி.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FBF9F5",
-  "theme_color": "#FBF9F5",
+  "background_color": "#FAF7F0",
+  "theme_color": "#FAF7F0",
   "categories": ["lifestyle", "utilities"],
   "icons": [
     {

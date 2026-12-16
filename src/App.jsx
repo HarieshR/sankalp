@@ -9,7 +9,7 @@ import KartaVault from './components/KartaVault';
 import BookingSheet from './components/BookingSheet';
 import { InstallBanner, InstallGuideModal } from './components/InstallAppModal';
 import { BrandMark } from './components/BrandMark';
-import { COPY } from './data/sankalpData';
+import { COPY, KARMA_CATALOG } from './data/sankalpData';
 import { UI_TEXT } from './data/i18n';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import {
@@ -47,12 +47,22 @@ function checkIsOpsRoute() {
 export default function App() {
   const [lang, setLang] = useState(() => {
     try {
-      const saved = localStorage.getItem('sankalp_lang');
+      const saved = localStorage.getItem('sankalp_lang_v2');
       return saved === 'en' || saved === 'ta' ? saved : 'ta';
     } catch {
       return 'ta';
     }
   });
+
+  const [largeText, setLargeText] = useState(() => {
+    try {
+      return localStorage.getItem('sankalp_large_text') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const [panchangamCityId, setPanchangamCityId] = useState('chennai');
 
   const [isOpsRoute, setIsOpsRoute] = useState(checkIsOpsRoute);
 
@@ -81,11 +91,20 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     try {
-      localStorage.setItem('sankalp_lang', lang);
+      localStorage.setItem('sankalp_lang_v2', lang);
     } catch {
       // ignore storage failures
     }
   }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('sankalp-large-text', largeText);
+    try {
+      localStorage.setItem('sankalp_large_text', largeText ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [largeText]);
 
   useEffect(() => {
     const syncRoute = () => setIsOpsRoute(checkIsOpsRoute());
@@ -215,19 +234,22 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1D1D1F] pb-20 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F0] text-[#1D1D1F] pb-20 lg:pb-0">
       <Navbar
         activeView={activeView}
         onNavigate={navigateTo}
         lang={lang}
         onToggleLang={toggleLang}
         copy={copy}
+        t={t}
         bookingCount={syncedBookings.length}
         onTriggerExpress={() =>
           navigateWithFilter({ mode: 'express', karmaGroup: 'apara', karmaId: 'apara-karma' })
         }
         showInstallAction={!pwa.isInstalled}
         onInstallApp={pwa.triggerInstall}
+        largeText={largeText}
+        onToggleLargeText={() => setLargeText((v) => !v)}
       />
 
       <main className="flex-1 min-w-0 w-full">
@@ -238,9 +260,33 @@ export default function App() {
               copy={copy}
               t={t}
               onQuickSearch={navigateWithFilter}
-              onOpenPanchangam={() => navigateTo('panchangam')}
+              onOpenPanchangam={(selectedCityId) => {
+                if (selectedCityId) setPanchangamCityId(selectedCityId);
+                navigateTo('panchangam');
+              }}
+              onAutoMatch={({ mode, sampradayam, karmaId, cityId }) => {
+                const karmaObj = KARMA_CATALOG.find((k) => k.id === karmaId) || KARMA_CATALOG[0];
+                if (sampradayam && sampradayam !== 'all') {
+                  setKartaProfile((prev) => ({ ...prev, sampradayam }));
+                }
+                setBookingContext({
+                  vadhyar: null,
+                  karma: karmaObj,
+                  isExpressDefault: mode === 'express',
+                  initialCityId: cityId || 'chennai',
+                  initialDate: null,
+                });
+              }}
             />
-            <DemandBento lang={lang} t={t} onExploreMarketplace={navigateWithFilter} />
+            <DemandBento
+              lang={lang}
+              t={t}
+              onExploreMarketplace={navigateWithFilter}
+              onSaveAndExplore={({ sampradayam, sutra, panchangam }) => {
+                setKartaProfile((prev) => ({ ...prev, sampradayam, sutra, panchangam }));
+                navigateWithFilter({ sampradayam, sutra, panchangam });
+              }}
+            />
           </>
         )}
 
@@ -249,11 +295,12 @@ export default function App() {
             lang={lang}
             t={t}
             initialFilter={marketFilter}
-            onSelectVadhyar={(vadhyar, karma, isExpressDefault) =>
+            onSelectVadhyar={(vadhyar, karma, isExpressDefault, initialCityId) =>
               setBookingContext({
                 vadhyar,
                 karma,
                 isExpressDefault,
+                initialCityId: initialCityId || null,
                 initialDate: marketFilter?.preferredDate || null,
               })
             }
@@ -264,6 +311,7 @@ export default function App() {
           <PanchangamExplorer
             lang={lang}
             t={t}
+            initialCityId={panchangamCityId}
             onBookMuhurtham={(opts) =>
               navigateWithFilter({
                 mode: 'scheduled',
@@ -343,6 +391,7 @@ export default function App() {
           vadhyar={bookingContext.vadhyar}
           initialKarma={bookingContext.karma}
           initialDate={bookingContext.initialDate}
+          initialCityId={bookingContext.initialCityId}
           isExpressDefault={bookingContext.isExpressDefault}
           kartaProfile={kartaProfile}
           onClose={() => setBookingContext(null)}

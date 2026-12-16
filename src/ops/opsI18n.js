@@ -30,7 +30,7 @@ export const OPS_TEXT = {
     registerBtn: 'பதிவு சமர்ப்பிக்க',
     regPendingMsg: 'பதிவு பெறப்பட்டது! Super Admin சரிபார்த்து அனுமதித்த பின் உள்நுழையலாம்.',
     regActiveMsg: 'அழைப்புக் குறியீடு மூலம் கணக்கு உடனடியாகச் செயல்படுத்தப்பட்டது! இப்போது உள்நுழையலாம்.',
-    patashalaLabel: 'வேத பாடசாலை / குருகுலம்',
+    patashalaLabel: 'குருகுலப் பயிற்சி / மரபு பின்னணி',
     cityLabel: 'நகரம்',
     zonesLabel: 'பகுதிகள் (கமா மூலம் பிரிக்கவும்)',
     sampradayamLabel: 'சம்பிரதாயம்',
@@ -66,6 +66,11 @@ export const OPS_TEXT = {
     generateBtn: 'உருவாக்கு',
     markPaidBtn: 'செலுத்தப்பட்டது (UTR)',
     utrPromptPlaceholder: 'UPI / UTR எண்',
+    bookingFilterAll: 'அனைத்தும்',
+    bookingFilterUnassigned: 'நியமனம் தேவை',
+    bookingFilterActive: 'நடப்பில் உள்ளவை',
+    bookingFilterSettled: 'நிறைவுற்றவை',
+    whatsappDispatchBtn: 'வாத்தியாருக்கு WhatsApp அனுப்புக',
 
     // Manager
     mgrCodeCardTitle: 'உங்கள் தனிப்பட்ட பரிந்துரை குறியீடு (மாற்ற இயலாது)',
@@ -121,7 +126,7 @@ export const OPS_TEXT = {
     registerBtn: 'Submit Registration',
     regPendingMsg: 'Registered! Awaiting Super Admin verification before sign-in.',
     regActiveMsg: 'Invite code verified & account activated! You can sign in now.',
-    patashalaLabel: 'Veda Patashala / Lineage',
+    patashalaLabel: 'Vedic Training / Lineage',
     cityLabel: 'Primary City',
     zonesLabel: 'Zones (comma separated)',
     sampradayamLabel: 'Sampradayam',
@@ -157,6 +162,11 @@ export const OPS_TEXT = {
     generateBtn: 'Generate',
     markPaidBtn: 'Mark Paid (UTR)',
     utrPromptPlaceholder: 'UPI / UTR Reference',
+    bookingFilterAll: 'All',
+    bookingFilterUnassigned: 'Needs Assignment',
+    bookingFilterActive: 'In Progress',
+    bookingFilterSettled: 'Settled',
+    whatsappDispatchBtn: 'WhatsApp Vadhyar',
 
     // Manager
     mgrCodeCardTitle: 'Your Locked Referral Code',

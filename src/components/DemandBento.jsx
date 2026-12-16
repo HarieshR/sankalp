@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { SAMPRADAYAMS, SUTRAS } from '../data/sankalpData';
 
-export default function DemandBento({ lang, t, onExploreMarketplace }) {
+export default function DemandBento({ lang, t, onExploreMarketplace, onSaveAndExplore }) {
   const [selectedSampradayam, setSelectedSampradayam] = useState('Smarta');
   const [selectedSutra, setSelectedSutra] = useState('Apastamba');
   const [selectedPanchangam, setSelectedPanchangam] = useState('Vakkiya');
@@ -185,40 +185,40 @@ export default function DemandBento({ lang, t, onExploreMarketplace }) {
               </div>
             </div>
 
-            {/* Live Matrix Preview Card */}
+            {/* Live Matrix Preview Card (Silk & Zari Heritage Showcase) */}
             <div className="lg:col-span-6">
-              <div className="rounded-3xl bg-[#FBF9F5] border border-[#B8860B]/25 p-5 sm:p-8 space-y-5">
+              <div className="silk-velvet-card rounded-3xl p-5 sm:p-8 space-y-5 text-white">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#9E1B1B]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#E9C46A]">
                     {t.matrixPreviewEyebrow}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-200 bg-emerald-500/20 border border-emerald-300/30 px-2.5 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3.5 h-3.5" /> {t.matrixMatchedBadge}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="bg-white rounded-2xl p-4 border border-black/[0.06]">
-                    <p className="text-[11px] uppercase tracking-wider text-[#6E6E73]">{t.matrixSampradayam}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-[#1D1D1F]">
+                  <div className="bg-white/[0.07] rounded-2xl p-4 border border-white/[0.12]">
+                    <p className="text-[11px] uppercase tracking-wider text-white/65">{t.matrixSampradayam}</p>
+                    <p className="mt-1 text-sm sm:text-base font-semibold text-white">
                       {lang === 'ta' ? activeSampradayamObj.tamil : activeSampradayamObj.label}
                     </p>
                   </div>
-                  <div className="bg-white rounded-2xl p-4 border border-black/[0.06]">
-                    <p className="text-[11px] uppercase tracking-wider text-[#6E6E73]">{t.matrixVeda}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-[#1D1D1F]">
+                  <div className="bg-white/[0.07] rounded-2xl p-4 border border-white/[0.12]">
+                    <p className="text-[11px] uppercase tracking-wider text-white/65">{t.matrixVeda}</p>
+                    <p className="mt-1 text-sm sm:text-base font-semibold text-white">
                       {lang === 'ta' ? activeSutraObj.vedaTa : activeSutraObj.veda}
                     </p>
                   </div>
-                  <div className="bg-white rounded-2xl p-4 border border-black/[0.06]">
-                    <p className="text-[11px] uppercase tracking-wider text-[#6E6E73]">{t.matrixSutra}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-[#1D1D1F]">
+                  <div className="bg-white/[0.07] rounded-2xl p-4 border border-white/[0.12]">
+                    <p className="text-[11px] uppercase tracking-wider text-white/65">{t.matrixSutra}</p>
+                    <p className="mt-1 text-sm sm:text-base font-semibold text-white">
                       {lang === 'ta' ? activeSutraObj.labelTa : activeSutraObj.label}
                     </p>
                   </div>
-                  <div className="bg-white rounded-2xl p-4 border border-black/[0.06]">
-                    <p className="text-[11px] uppercase tracking-wider text-[#6E6E73]">{t.matrixAlmanac}</p>
-                    <p className="mt-1 text-sm sm:text-base font-semibold text-[#1D1D1F]">
+                  <div className="bg-white/[0.07] rounded-2xl p-4 border border-white/[0.12]">
+                    <p className="text-[11px] uppercase tracking-wider text-white/65">{t.matrixAlmanac}</p>
+                    <p className="mt-1 text-sm sm:text-base font-semibold text-white">
                       {selectedPanchangam === 'Vakkiya' ? t.vakkiyaOpt : t.drikOpt}
                     </p>
                   </div>
@@ -227,13 +227,13 @@ export default function DemandBento({ lang, t, onExploreMarketplace }) {
                 <button
                   type="button"
                   onClick={() =>
-                    onExploreMarketplace({
+                    (onSaveAndExplore || onExploreMarketplace)({
                       sampradayam: selectedSampradayam,
                       sutra: selectedSutra,
                       panchangam: selectedPanchangam,
                     })
                   }
-                  className="w-full py-3 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] text-white text-sm font-medium transition-colors cursor-pointer"
+                  className="kumkum-btn w-full py-3 rounded-2xl text-white text-sm font-medium transition-all cursor-pointer"
                 >
                   {t.matrixCta}
                 </button>

@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
-import { ArrowRight, Clock, ShieldCheck, Sparkles, MapPin } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Clock, ShieldCheck, Sparkles, MapPin, Sun } from 'lucide-react';
 import { SAMPRADAYAMS, KARMA_CATALOG, CITIES } from '../data/sankalpData';
+import { getDailyPanchangam } from '../utils/panchangam';
 
-export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPanchangam }) {
+export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPanchangam, onAutoMatch }) {
   const [mode, setMode] = useState('scheduled');
   const [sampradayam, setSampradayam] = useState('Smarta');
   const [karmaId, setKarmaId] = useState('grihapravesam');
   const [cityId, setCityId] = useState('chennai');
+
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const selectedCityObj = useMemo(() => CITIES.find((c) => c.id === cityId) || CITIES[0], [cityId]);
+  const todayPan = useMemo(() => getDailyPanchangam(todayStr, selectedCityObj, 'Vakkiya'), [todayStr, selectedCityObj]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -24,6 +29,23 @@ export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPancha
         }}
       />
 
+      {/* Subtle Traditional Kolam Radial Motif */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 400"
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-[520px] sm:w-[680px] opacity-[0.045] text-[#B8860B]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1"
+      >
+        <circle cx="200" cy="200" r="180" strokeDasharray="4 6" />
+        <circle cx="200" cy="200" r="142" />
+        <circle cx="200" cy="200" r="102" strokeDasharray="3 5" />
+        <rect x="98" y="98" width="204" height="204" rx="18" />
+        <rect x="98" y="98" width="204" height="204" rx="18" transform="rotate(45 200 200)" />
+        <circle cx="200" cy="200" r="44" />
+      </svg>
+
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#B8860B]/25 shadow-xs mb-4 sm:mb-6">
           <Sparkles className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
@@ -39,6 +61,38 @@ export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPancha
         <p className="mt-3.5 sm:mt-5 max-w-2xl mx-auto text-[14.5px] sm:text-lg text-[#6E6E73] leading-relaxed">
           {copy.heroSub}
         </p>
+
+        {/* Live Daily Tamil Panchangam Pulse */}
+        <div className="mt-4 sm:mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => onOpenPanchangam(cityId)}
+            className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl sm:rounded-full bg-white/95 border border-[#B8860B]/25 shadow-xs hover:border-[#9E1B1B]/35 transition-colors text-xs text-[#1D1D1F] cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1 font-semibold text-[#9E1B1B]">
+              <Sun className="w-3.5 h-3.5 text-[#B8860B]" />
+              {t.todayAlmanacPrefix}{' '}
+              {lang === 'ta'
+                ? `${todayPan.tamilCalendar.monthTa} ${todayPan.tamilCalendar.day}`
+                : `${todayPan.tamilCalendar.monthEn} ${todayPan.tamilCalendar.day}`}
+            </span>
+            <span className="text-black/20">•</span>
+            <span className="font-medium">
+              {lang === 'ta' ? todayPan.lunar.tithiNameTa : todayPan.lunar.tithiName}
+            </span>
+            <span className="text-black/20">•</span>
+            <span className="text-[#5C4924]">
+              {lang === 'ta' ? todayPan.lunar.nakshatraTa : todayPan.lunar.nakshatra}
+            </span>
+            <span className="hidden sm:inline text-black/20">|</span>
+            <span className="text-emerald-800 font-medium">
+              {t.sangavaShort} {todayPan.sangavaKala.label}
+            </span>
+            <span className="text-[#9E1B1B] font-medium">
+              {t.rahuShort} {todayPan.rahu.label}
+            </span>
+          </button>
+        </div>
 
         {/* Quick-Match Capsule */}
         <form
@@ -145,13 +199,31 @@ export default function HeroSection({ lang, copy, t, onQuickSearch, onOpenPancha
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] active:scale-[0.99] text-white px-5 py-2.5 text-sm font-medium transition-all shadow-sm cursor-pointer"
+                className={`w-full min-h-[46px] flex items-center justify-center gap-2 rounded-2xl active:scale-[0.99] text-white px-5 py-2.5 text-sm font-medium transition-all shadow-sm cursor-pointer ${
+                  mode === 'express' ? 'kumkum-btn' : 'bg-[#1D1D1F] hover:bg-[#323236]'
+                }`}
               >
                 <span>{copy.ctaPrimary}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </div>
+
+          {onAutoMatch && (
+            <div className="mt-3.5 pt-3 border-t border-black/[0.05] flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => onAutoMatch({ mode, sampradayam, karmaId, cityId })}
+                className="text-xs font-medium text-[#9E1B1B] hover:underline underline-offset-4 cursor-pointer"
+              >
+                {t.autoMatchHeroBtn}
+              </button>
+              <span className="text-[11px] text-[#6E6E73]">
+                {lang === 'ta' ? selectedCityObj.tamil : selectedCityObj.name} •{' '}
+                {lang === 'ta' ? todayPan.weekdayTa : todayPan.weekday}
+              </span>
+            </div>
+          )}
         </form>
 
         {/* Quiet Trust Strip */}

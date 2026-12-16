@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Sun,
   Sunset,
@@ -9,22 +9,44 @@ import {
   Calendar,
   LocateFixed,
   ArrowRight,
+  Download,
 } from 'lucide-react';
 import { CITIES } from '../data/sankalpData';
 import {
   getDailyPanchangam,
   computeUpcomingSpecialDays,
   createCustomGpsCity,
+  buildIcsCalendarEvent,
 } from '../utils/panchangam';
 
-export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
+function triggerIcsDownload(filename, content) {
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function PanchangamExplorer({ lang, t, initialCityId, onBookMuhurtham }) {
   const todayIso = new Date().toISOString().slice(0, 10);
   const [dateStr, setDateStr] = useState(todayIso);
-  const [cityId, setCityId] = useState('chennai');
+  const [cityId, setCityId] = useState(initialCityId || 'chennai');
   const [gpsCity, setGpsCity] = useState(null);
   const [gpsError, setGpsError] = useState('');
   const [tradition, setTradition] = useState('Vakkiya');
   const [nityaMode, setNityaMode] = useState('apadadharma');
+  const [upcomingFilter, setUpcomingFilter] = useState('all');
+
+  useEffect(() => {
+    if (initialCityId) {
+      setGpsCity(null);
+      setCityId(initialCityId);
+    }
+  }, [initialCityId]);
 
   const city = useMemo(() => {
     if (gpsCity) return gpsCity;
@@ -37,9 +59,17 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
   );
 
   const upcomingDays = useMemo(
-    () => computeUpcomingSpecialDays(todayIso, city, tradition, 45),
+    () => computeUpcomingSpecialDays(todayIso, city, tradition, 90),
     [todayIso, city, tradition]
   );
+
+  const filteredUpcoming = useMemo(() => {
+    const list =
+      upcomingFilter === 'all'
+        ? upcomingDays
+        : upcomingDays.filter((item) => item.kind === upcomingFilter);
+    return list.slice(0, 12);
+  }, [upcomingDays, upcomingFilter]);
 
   const handleLocateGps = () => {
     setGpsError('');
@@ -146,23 +176,48 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
             {t.varaTithi(traditionDisplay)}
           </span>
-          <p className="mt-2 text-base sm:text-lg font-semibold text-[#1D1D1F]">
+          <p className="mt-1.5 text-sm font-semibold text-[#9E1B1B]">
+            {lang === 'ta'
+              ? `${data.tamilCalendar.monthTa} ${data.tamilCalendar.day}`
+              : `${data.tamilCalendar.monthEn} ${data.tamilCalendar.day}`}
+            {' • '}
+            {lang === 'ta' ? data.weekdayTa : data.weekday}
+          </p>
+          <p className="mt-1 text-base sm:text-lg font-semibold text-[#1D1D1F]">
             {lang === 'ta'
               ? `${data.lunar.pakshaTa} • ${data.lunar.tithiNameTa}`
               : `${data.lunar.paksha} ${data.lunar.tithiName}`}
           </p>
           <p className="mt-1 text-xs text-[#6E6E73]">
-            {lang === 'ta' ? data.weekdayTa : data.weekday}
+            {t.nakshatraPrefix} {lang === 'ta' ? data.lunar.nakshatraTa : data.lunar.nakshatra}
           </p>
-          {(data.lunar.isAmavasya || data.lunar.isEkadashi || data.lunar.isPournami) && (
-            <span className="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9E1B1B]/10 text-[#9E1B1B]">
-              {data.lunar.isAmavasya
-                ? t.amavasyaDay
-                : data.lunar.isEkadashi
-                ? t.ekadashiDay
-                : t.pournamiDay}
-            </span>
-          )}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {data.lunar.isAmavasya && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#1B2A4A]/10 text-[#1B2A4A]">
+                {t.amavasyaDay}
+              </span>
+            )}
+            {data.tamilCalendar.isMasaPirappu && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#B8860B]/15 text-[#7A5400]">
+                {t.masapirappuDay}
+              </span>
+            )}
+            {data.lunar.isEkadashi && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9E1B1B]/10 text-[#9E1B1B]">
+                {t.ekadashiDay}
+              </span>
+            )}
+            {data.lunar.isPradosham && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900">
+                {t.pradoshamDay}
+              </span>
+            )}
+            {data.lunar.isPournami && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#B8860B] text-white">
+                {t.pournamiDay}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="apple-card rounded-3xl p-5">
@@ -284,51 +339,99 @@ export default function PanchangamExplorer({ lang, t, onBookMuhurtham }) {
         </div>
       </div>
 
-      {/* Upcoming Key Tithis (Next 45 Days) */}
+      {/* Upcoming Key Tithis (Next 90 Days) */}
       <div className="apple-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold text-[#1D1D1F]">{t.upcomingTitle}</h3>
-          <p className="text-xs sm:text-sm text-[#6E6E73] mt-0.5">{t.upcomingSub}</p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-[#1D1D1F]">{t.upcomingTitle}</h3>
+            <p className="text-xs sm:text-sm text-[#6E6E73] mt-0.5">{t.upcomingSub}</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(t.upcomingTabs).map(([key, tabLabel]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setUpcomingFilter(key)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-all ${
+                upcomingFilter === key
+                  ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                  : 'bg-[#FBF9F5] text-[#6E6E73] border-black/[0.08] hover:text-[#1D1D1F]'
+              }`}
+            >
+              {tabLabel}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {upcomingDays.slice(0, 6).map((item) => {
-            const badgeColor =
-              item.kind === 'amavasya'
-                ? 'bg-[#1B2A4A] text-white'
-                : item.kind === 'pournami'
-                ? 'bg-[#B8860B] text-white'
-                : 'bg-[#9E1B1B]/10 text-[#9E1B1B]';
+          {filteredUpcoming.map((item) => {
+            const kindStyle = {
+              amavasya: { badge: 'bg-[#1B2A4A] text-white', label: t.amavasyaDay },
+              masapirappu: { badge: 'bg-emerald-700 text-white', label: t.masapirappuDay },
+              ekadashi: { badge: 'bg-[#9E1B1B]/10 text-[#9E1B1B]', label: t.ekadashiDay },
+              pradosham: { badge: 'bg-amber-100 text-amber-900', label: t.pradoshamDay },
+              pournami: { badge: 'bg-[#B8860B] text-white', label: t.pournamiDay },
+            }[item.kind] || { badge: 'bg-[#9E1B1B]/10 text-[#9E1B1B]', label: item.tithiName };
 
-            const label =
-              item.kind === 'amavasya'
-                ? t.amavasyaDay
-                : item.kind === 'pournami'
-                ? t.pournamiDay
-                : t.ekadashiDay;
+            const handleDownloadIcs = () => {
+              const ics = buildIcsCalendarEvent({
+                uid: `sankalp-${item.kind}-${item.dateStr}@sankalp`,
+                title: `Sankalp: ${kindStyle.label} (${lang === 'ta' ? item.tamilMonthTa : item.tamilMonthEn})`,
+                description: `${cityDisplay} • Sunrise ${item.sunrise} • ${lang === 'ta' ? item.pakshaTa : item.paksha} ${lang === 'ta' ? item.tithiNameTa : item.tithiName}`,
+                location: cityDisplay,
+                dateStr: item.dateStr,
+                startTime24: item.kind === 'pradosham' ? '16:30' : '06:30',
+                durationMins: 90,
+              });
+              triggerIcsDownload(`sankalp-${item.kind}-${item.dateStr}.ics`, ics);
+            };
 
             return (
               <div
                 key={`${item.dateStr}-${item.kind}`}
-                className="rounded-2xl bg-[#FBF9F5] border border-black/[0.06] p-4 flex items-center justify-between gap-3"
+                className="rounded-2xl bg-[#FBF9F5] border border-black/[0.06] p-4 flex flex-col justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${badgeColor}`}>
-                    {label}
-                  </span>
-                  <p className="text-sm font-semibold text-[#1D1D1F]">{item.dateStr}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${kindStyle.badge}`}>
+                      {kindStyle.label}
+                    </span>
+                    <span className="text-[11px] font-medium text-[#7A5400]">
+                      {lang === 'ta' ? item.tamilMonthTa : item.tamilMonthEn}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-[#1D1D1F] pt-0.5">{item.dateStr}</p>
                   <p className="text-xs text-[#6E6E73] truncate">
                     {lang === 'ta' ? item.weekdayTa : item.weekday} • {t.suryodayam} {item.sunrise}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onBookMuhurtham({ karmaId: item.karmaId, preferredDate: item.dateStr })}
-                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-black/[0.1] text-xs font-medium text-[#1D1D1F] hover:border-[#9E1B1B]/40 cursor-pointer"
-                >
-                  <span>{t.upcomingBookBtn.replace(' →', '')}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.05]">
+                  <button
+                    type="button"
+                    onClick={handleDownloadIcs}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-black/[0.08] text-[11px] font-medium text-[#5C4924] hover:border-[#B8860B]/45 cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>{t.addToCalendarBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onBookMuhurtham({
+                        cityId: gpsCity ? undefined : city.id,
+                        karmaId: item.karmaId,
+                        preferredDate: item.dateStr,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1D1D1F] text-white text-[11px] font-medium hover:bg-[#323236] cursor-pointer"
+                  >
+                    <span>{t.upcomingBookBtn.replace(' →', '')}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
             );
           })}

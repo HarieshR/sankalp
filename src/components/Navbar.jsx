@@ -8,10 +8,13 @@ export default function Navbar({
   lang,
   onToggleLang,
   copy,
+  t,
   bookingCount,
   onTriggerExpress,
   showInstallAction,
   onInstallApp,
+  largeText = false,
+  onToggleLargeText,
 }) {
   const navItems = [
     { id: 'discover', label: copy.navDiscover, icon: Compass },
@@ -27,15 +30,15 @@ export default function Navbar({
         <button
           type="button"
           onClick={() => onNavigate('discover')}
-          className="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0 cursor-pointer"
+          className="flex items-center gap-1.5 sm:gap-2.5 text-left group focus:outline-none shrink-0 cursor-pointer"
         >
           <BrandMark
-            size={32}
+            size={28}
             className="shrink-0 transition-transform duration-300 group-hover:scale-105 sm:w-[34px] sm:h-[34px]"
           />
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[15px] sm:text-[17px] font-semibold tracking-tight text-[#1D1D1F] truncate">
+              <span className="text-[14px] sm:text-[17px] font-semibold tracking-tight text-[#1D1D1F] whitespace-nowrap">
                 {copy.brand}
               </span>
               <span className="hidden sm:inline text-xs font-medium text-[#9E1B1B] tracking-normal">
@@ -80,16 +83,33 @@ export default function Navbar({
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {showInstallAction && (
             <button
               type="button"
               onClick={onInstallApp}
               title={copy.installLabel}
-              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border border-[#B8860B]/35 bg-[#FBF4E4]/90 hover:bg-[#FBF4E4] text-[#7A5400] transition-colors cursor-pointer"
+              className="flex items-center gap-1 p-1.5 sm:px-3 sm:py-1.5 rounded-full text-xs font-medium border border-[#B8860B]/35 bg-[#FBF4E4]/90 hover:bg-[#FBF4E4] text-[#7A5400] transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{copy.installLabel}</span>
+            </button>
+          )}
+
+          {onToggleLargeText && (
+            <button
+              type="button"
+              onClick={onToggleLargeText}
+              aria-pressed={largeText}
+              aria-label={t?.textSizeTitle || 'Toggle larger text'}
+              title={t?.textSizeTitle || 'Larger text'}
+              className={`flex items-center justify-center px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-colors cursor-pointer ${
+                largeText
+                  ? 'border-[#B8860B]/45 bg-[#FBF4E4] text-[#9E1B1B]'
+                  : 'border-black/[0.08] bg-white/90 hover:bg-white text-[#1D1D1F]'
+              }`}
+            >
+              {lang === 'ta' ? 'அ+' : 'A+'}
             </button>
           )}
 
@@ -98,18 +118,18 @@ export default function Navbar({
             onClick={onToggleLang}
             aria-label="Switch Tamil / English"
             title="தமிழ் / English"
-            className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border border-black/[0.08] bg-white/90 hover:bg-white text-[#1D1D1F] transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium border border-black/[0.08] bg-white/90 hover:bg-white text-[#1D1D1F] transition-colors cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+            <Globe className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-[#B8860B] shrink-0" />
             <span>{lang === 'ta' ? 'EN' : 'தமிழ்'}</span>
           </button>
 
           <button
             type="button"
             onClick={onTriggerExpress}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium bg-[#1D1D1F] hover:bg-[#333336] text-white transition-all shadow-sm cursor-pointer"
+            className="kumkum-btn flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 rounded-full text-[11px] sm:text-[13px] font-medium text-white transition-all cursor-pointer whitespace-nowrap"
           >
-            <span className="w-2 h-2 rounded-full bg-[#FF453A] animate-pulse shrink-0" />
+            <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
             <span>{copy.ctaExpress}</span>
           </button>
         </div>

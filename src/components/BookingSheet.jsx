@@ -11,6 +11,8 @@ import {
   Sparkles,
   Phone,
   Users,
+  Home,
+  Clock,
 } from 'lucide-react';
 import { CITIES, KARMA_CATALOG, SAMPRADAYAMS, SUTRAS, GOTHRA_PRAVARA, NAKSHATRAS } from '../data/sankalpData';
 import { checkSlotSafety } from '../utils/panchangam';
@@ -21,13 +23,18 @@ export default function BookingSheet({
   vadhyar,
   initialKarma,
   initialDate,
+  initialCityId,
   isExpressDefault,
   kartaProfile,
   onClose,
   onConfirmBooking,
 }) {
+  const isAutoMatch = !vadhyar;
   const [step, setStep] = useState(1);
   const [karmaId, setKarmaId] = useState(initialKarma?.id || KARMA_CATALOG[0].id);
+  const [selectedCityId, setSelectedCityId] = useState(
+    vadhyar?.cityId || initialCityId || kartaProfile?.cityId || 'chennai'
+  );
   const [kartaName, setKartaName] = useState(kartaProfile.kartaName || '');
   const [kartaPhone, setKartaPhone] = useState(kartaProfile.kartaPhone || '');
   const [gothram, setGothram] = useState(kartaProfile.gothram || '');
@@ -48,12 +55,14 @@ export default function BookingSheet({
   const todayIso = new Date().toISOString().slice(0, 10);
   const [dateStr, setDateStr] = useState(initialDate || todayIso);
   const [slotId, setSlotId] = useState(isExpressDefault ? 'express' : '06:00');
-  const [tradition, setTradition] = useState(vadhyar.panchangam[0] || 'Vakkiya');
+  const [tradition, setTradition] = useState(
+    vadhyar?.panchangam?.[0] || kartaProfile?.panchangam || 'Vakkiya'
+  );
   const [includeSamagri, setIncludeSamagri] = useState(true);
 
   const city = useMemo(
-    () => CITIES.find((c) => c.id === vadhyar.cityId) || CITIES[0],
-    [vadhyar.cityId]
+    () => CITIES.find((c) => c.id === selectedCityId) || CITIES[0],
+    [selectedCityId]
   );
 
   const matchedPravara = useMemo(() => {
@@ -66,13 +75,21 @@ export default function BookingSheet({
 
   const slotOptions = t.slots;
 
+  const slotCards = useMemo(
+    () =>
+      slotOptions.map((s) => ({
+        ...s,
+        safety:
+          s.id === 'express'
+            ? { isSafe: true, warnings: [], panchangam: null }
+            : checkSlotSafety(dateStr, s.id, s.duration, city, tradition, lang),
+      })),
+    [slotOptions, dateStr, city, tradition, lang]
+  );
+
   const slotSafety = useMemo(() => {
-    if (slotId === 'express') {
-      return { isSafe: true, warnings: [], panchangam: null };
-    }
-    const slotObj = slotOptions.find((s) => s.id === slotId) || slotOptions[0];
-    return checkSlotSafety(dateStr, slotObj.id, slotObj.duration, city, tradition, lang);
-  }, [dateStr, slotId, slotOptions, city, tradition, lang]);
+    return slotCards.find((s) => s.id === slotId)?.safety || { isSafe: true, warnings: [], panchangam: null };
+  }, [slotCards, slotId]);
 
   const handleNextStep = () => {
     if (step === 1) {
@@ -88,18 +105,22 @@ export default function BookingSheet({
 
   const handleFinalize = () => {
     const slotObj = slotOptions.find((s) => s.id === slotId);
+    const activeSampradayam = vadhyar?.sampradayam || kartaProfile.sampradayam || 'Smarta';
+    const activeSutra = vadhyar?.sutra || kartaProfile.sutra || 'Apastamba';
+    const sutraRecord = SUTRAS.find((su) => su.id === activeSutra);
+
     const booking = {
       id: `SKP-${Math.floor(100000 + Math.random() * 900000)}`,
       createdAt: new Date().toISOString(),
-      vadhyarId: vadhyar.id,
-      vadhyarName: vadhyar.name,
-      vadhyarNameTa: vadhyar.nameTa,
-      patashala: vadhyar.patashala,
-      patashalaTa: vadhyar.patashalaTa,
+      vadhyarId: vadhyar?.id || 'auto-assign',
+      vadhyarName: vadhyar?.name || 'Sankalp Smart Match',
+      vadhyarNameTa: vadhyar?.nameTa || 'சங்கல்பம் நேரடி நியமனம்',
+      patashala: vadhyar?.patashala || 'Assigned by Sampradayam & Sutra',
+      patashalaTa: vadhyar?.patashalaTa || 'சம்பிரதாயம் & சூத்திரம் அடிப்படையில் நியமனம்',
       cityId: city.id,
-      sampradayam: vadhyar.sampradayam,
-      veda: vadhyar.veda,
-      sutra: vadhyar.sutra,
+      sampradayam: activeSampradayam,
+      veda: vadhyar?.veda || sutraRecord?.veda || 'Krishna Yajurveda',
+      sutra: activeSutra,
       karmaId: karma.id,
       karmaTitle: karma.title,
       karmaTitleTa: karma.tamil,
@@ -123,12 +144,15 @@ export default function BookingSheet({
     onConfirmBooking(booking);
   };
 
+  const activeSampradayamId = vadhyar?.sampradayam || kartaProfile.sampradayam || 'Smarta';
+  const activeSutraId = vadhyar?.sutra || kartaProfile.sutra || 'Apastamba';
   const sampradayamLabel =
-    SAMPRADAYAMS.find((s) => s.id === vadhyar.sampradayam)?.[lang === 'ta' ? 'tamil' : 'label'] ||
-    vadhyar.sampradayam;
-  const sutraObj = SUTRAS.find((su) => su.id === vadhyar.sutra);
-  const sutraLabel = lang === 'ta' && sutraObj ? sutraObj.labelTa : `${vadhyar.sutra} Sutra`;
+    SAMPRADAYAMS.find((s) => s.id === activeSampradayamId)?.[lang === 'ta' ? 'tamil' : 'label'] ||
+    activeSampradayamId;
+  const sutraObj = SUTRAS.find((su) => su.id === activeSutraId);
+  const sutraLabel = lang === 'ta' && sutraObj ? sutraObj.labelTa : `${activeSutraId} Sutra`;
   const karmaLabel = lang === 'ta' ? karma.tamil : karma.title;
+  const homePrepItems = (lang === 'ta' ? karma.homePrepTa : karma.homePrep) || [];
   const samagriItems = lang === 'ta' ? karma.samagriTa : karma.samagri;
   const cityDisplay = lang === 'ta' ? city.tamil : city.name;
   const zoneDisplay = lang === 'ta' ? city.zonesTa[0] : city.zones[0];
@@ -153,7 +177,7 @@ export default function BookingSheet({
               {t.stepOf(step)}
             </p>
             <h3 className="text-base sm:text-lg font-semibold text-[#1D1D1F] truncate">
-              {lang === 'ta' ? vadhyar.nameTa : vadhyar.name}
+              {isAutoMatch ? t.autoAssignCardTitle : lang === 'ta' ? vadhyar.nameTa : vadhyar.name}
             </h3>
           </div>
           <button
@@ -222,6 +246,25 @@ export default function BookingSheet({
                   ))}
                 </select>
               </label>
+
+              {isAutoMatch && (
+                <label className="block">
+                  <span className="block text-xs font-medium text-[#6E6E73] mb-1">
+                    {t.citySelectLabel}
+                  </span>
+                  <select
+                    value={selectedCityId}
+                    onChange={(e) => setSelectedCityId(e.target.value)}
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
+                  >
+                    {CITIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {lang === 'ta' ? c.tamil : c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
@@ -404,22 +447,50 @@ export default function BookingSheet({
                 </label>
               </div>
 
-              <label className="block">
-                <span className="block text-xs font-medium text-[#6E6E73] mb-1">
+              <div>
+                <span className="block text-xs font-medium text-[#6E6E73] mb-2">
                   {t.slotWindowLabel}
                 </span>
-                <select
-                  value={slotId}
-                  onChange={(e) => setSlotId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2.5 text-base sm:text-sm text-[#1D1D1F]"
-                >
-                  {slotOptions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {slotCards.map((s) => {
+                    const selected = slotId === s.id;
+                    const isExp = s.id === 'express';
+                    const isSafe = s.safety.isSafe;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSlotId(s.id)}
+                        className={`text-left rounded-2xl p-3 border transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                          selected
+                            ? 'bg-[#1D1D1F] text-white border-[#1D1D1F] shadow-sm'
+                            : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:border-[#B8860B]/40'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-semibold leading-snug">{s.label}</span>
+                          <Clock className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${selected ? 'text-[#E9C46A]' : 'text-[#86868B]'}`} />
+                        </div>
+                        {!isExp && (
+                          <span
+                            className={`inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium ${
+                              isSafe
+                                ? selected
+                                  ? 'bg-emerald-500/20 text-emerald-200'
+                                  : 'bg-emerald-50 text-emerald-800'
+                                : selected
+                                ? 'bg-amber-400/20 text-amber-200'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {isSafe ? t.slotSafePill : t.slotWarnPill}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {slotId !== 'express' && (
                 <div
@@ -482,14 +553,34 @@ export default function BookingSheet({
                   </label>
                 </div>
 
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#6E6E73]">
-                  {samagriItems.map((item) => (
-                    <li key={item} className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#B8860B] shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                {homePrepItems.length > 0 && (
+                  <div className="rounded-xl bg-[#FBF9F5] border border-black/[0.06] p-3 space-y-1.5">
+                    <p className="text-[11px] font-semibold text-[#9E1B1B] flex items-center gap-1.5">
+                      <Home className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t.homePrepTitle}</span>
+                    </p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#1D1D1F]">
+                      {homePrepItems.map((item) => (
+                        <li key={item} className="flex items-start gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#9E1B1B] mt-1.5 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div>
+                  <p className="text-[11px] font-semibold text-[#7A5400] mb-1.5">{t.kitItemsTitle}</p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#6E6E73]">
+                    {samagriItems.map((item) => (
+                      <li key={item} className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B8860B] shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
                 {includeSamagri && (
                   <p className="text-[11.5px] text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2">
@@ -516,7 +607,7 @@ export default function BookingSheet({
                   <div className="flex justify-between gap-3 py-1 border-b border-black/[0.05]">
                     <span className="text-[#6E6E73]">{t.receiptVadhyar.replace(':', '')}</span>
                     <span className="font-medium text-right">
-                      {lang === 'ta' ? vadhyar.nameTa : vadhyar.name}
+                      {isAutoMatch ? t.autoAssignCardTitle : lang === 'ta' ? vadhyar.nameTa : vadhyar.name}
                     </span>
                   </div>
                   <div className="flex justify-between gap-3 py-1 border-b border-black/[0.05]">
