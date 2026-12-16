@@ -22,6 +22,7 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
   const [nriOnly, setNriOnly] = useState(Boolean(initialFilter?.nriOnly));
   const [karmaId, setKarmaId] = useState(initialFilter?.karmaId || 'grihapravesam');
   const [search, setSearch] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     if (!initialFilter) return;
@@ -83,9 +84,9 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
         </div>
 
         {/* Karma Selector for Context Pricing */}
-        <div className="apple-card rounded-2xl px-4 py-2.5 flex items-center gap-3">
+        <div className="apple-card rounded-2xl px-4 py-2.5 flex items-center gap-3 w-full md:w-auto min-w-0">
           <Sparkles className="w-4 h-4 text-[#B8860B] shrink-0" />
-          <div>
+          <div className="min-w-0 flex-1">
             <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[#6E6E73]">
               Selected Karma
             </span>
@@ -95,11 +96,11 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
                 setKarmaId(e.target.value);
                 if (e.target.value === 'apara-karma') setMode('express');
               }}
-              className="text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none cursor-pointer"
+              className="w-full max-w-full truncate text-base sm:text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none cursor-pointer"
             >
               {KARMA_CATALOG.map((k) => (
                 <option key={k.id} value={k.id}>
-                  {k.title} ({formatInr(k.dakshina)} Dakshina)
+                  {k.title} ({formatInr(k.dakshina)})
                 </option>
               ))}
             </select>
@@ -130,19 +131,19 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
       )}
 
       {/* Filter Bar */}
-      <div className="apple-card rounded-3xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex p-1 rounded-full bg-[#F5F2EB] border border-black/[0.05]">
+      <div className="apple-card rounded-3xl p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex w-full sm:w-auto p-1 rounded-2xl sm:rounded-full bg-[#F5F2EB] border border-black/[0.05] gap-1">
             {[
-              { id: 'all', label: 'All Modes' },
-              { id: 'scheduled', label: 'Scheduled Muhurtham' },
-              { id: 'express', label: 'Urgent Express' },
+              { id: 'all', label: 'All' },
+              { id: 'scheduled', label: 'Scheduled' },
+              { id: 'express', label: 'Express' },
             ].map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 sm:px-3.5 py-1.5 rounded-xl sm:rounded-full text-xs font-medium transition-all cursor-pointer ${
                   mode === m.id
                     ? m.id === 'express'
                       ? 'bg-[#9E1B1B] text-white shadow-xs'
@@ -155,7 +156,7 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-3">
             <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1D1D1F] cursor-pointer">
               <input
                 type="checkbox"
@@ -164,20 +165,30 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
                 className="rounded accent-[#9E1B1B]"
               />
               <Globe2 className="w-3.5 h-3.5 text-[#B8860B]" />
-              NRI Remote Parent-Care Ready
+              <span>NRI Care</span>
             </label>
 
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-xs font-medium text-[#9E1B1B] hover:underline cursor-pointer"
-            >
-              Reset
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBF9F5] border border-black/[0.08] text-xs font-medium text-[#1D1D1F] cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                {mobileFiltersOpen ? 'Hide Filters' : 'Filters'}
+              </button>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs font-medium text-[#9E1B1B] hover:underline cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3`}>
           <div className="relative lg:col-span-1">
             <Search className="w-4 h-4 text-[#86868B] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -185,14 +196,14 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Locality, name, Patashala…"
-              className="w-full rounded-2xl bg-[#FBF9F5] border border-black/[0.08] pl-9 pr-3 py-2 text-sm text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
+              className="w-full min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] pl-9 pr-3 py-2 text-base sm:text-sm text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
             />
           </div>
 
           <select
             value={cityId}
             onChange={(e) => setCityId(e.target.value)}
-            className="rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-sm text-[#1D1D1F] focus:outline-none"
+            className="min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F] focus:outline-none"
           >
             <option value="all">All Cities (Chennai, BLR…)</option>
             {CITIES.map((c) => (
@@ -205,7 +216,7 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
           <select
             value={sampradayam}
             onChange={(e) => setSampradayam(e.target.value)}
-            className="rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-sm text-[#1D1D1F] focus:outline-none"
+            className="min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F] focus:outline-none"
           >
             {SAMPRADAYAMS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -217,7 +228,7 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
           <select
             value={sutra}
             onChange={(e) => setSutra(e.target.value)}
-            className="rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-sm text-[#1D1D1F] focus:outline-none"
+            className="min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F] focus:outline-none"
           >
             <option value="all">All Vedas & Sutras</option>
             {SUTRAS.map((su) => (
@@ -230,7 +241,7 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
           <select
             value={panchangam}
             onChange={(e) => setPanchangam(e.target.value)}
-            className="rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-sm text-[#1D1D1F] focus:outline-none"
+            className="min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F] focus:outline-none"
           >
             <option value="all">Vakkiya & Drik Panchangam</option>
             <option value="Vakkiya">Vakkiya Panchangam</option>
@@ -293,8 +304,8 @@ export default function VadhyarMarketplace({ initialFilter, onSelectVadhyar }) {
                           </h3>
                         </div>
                         <p className="text-xs font-medium text-[#9E1B1B] mt-0.5">{v.title}</p>
-                        <p className="text-xs text-[#6E6E73] mt-1 flex items-center gap-1">
-                          <BookOpen className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
+                        <p className="text-xs text-[#6E6E73] mt-1 flex items-start gap-1.5">
+                          <BookOpen className="w-3.5 h-3.5 text-[#B8860B] shrink-0 mt-0.5" />
                           <span>{v.patashala}</span>
                         </p>
                       </div>

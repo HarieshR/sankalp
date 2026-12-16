@@ -108,12 +108,16 @@ export default function BookingSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/45 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/45 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Sankalp Booking Flow"
     >
-      <div className="w-full max-w-2xl bg-[#FBF9F5] rounded-[28px] shadow-2xl border border-black/[0.08] overflow-hidden my-auto">
+      <div className="w-full max-w-2xl bg-[#FBF9F5] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-black/[0.08] overflow-hidden flex flex-col max-h-[92dvh] pb-[env(safe-area-inset-bottom)]">
+        {/* Mobile grab handle */}
+        <div className="sm:hidden bg-white pt-2.5 pb-1 flex justify-center">
+          <span className="w-10 h-1 rounded-full bg-black/15" />
+        </div>
         {/* Top Sheet Bar */}
         <div className="bg-white px-6 py-4 border-b border-black/[0.06] flex items-center justify-between gap-4">
           <div>
@@ -159,7 +163,7 @@ export default function BookingSheet({
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-5 max-h-[68vh] overflow-y-auto">
+        <div className="p-5 sm:p-6 space-y-5 flex-1 overflow-y-auto">
           {step === 1 && (
             <div className="space-y-4">
               <label className="block">
@@ -169,7 +173,7 @@ export default function BookingSheet({
                 <select
                   value={karmaId}
                   onChange={(e) => setKarmaId(e.target.value)}
-                  className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2.5 text-sm font-medium text-[#1D1D1F]"
+                  className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#1D1D1F]"
                 >
                   {KARMA_CATALOG.map((k) => (
                     <option key={k.id} value={k.id}>
@@ -186,7 +190,7 @@ export default function BookingSheet({
                     type="text"
                     value={kartaName}
                     onChange={(e) => setKartaName(e.target.value)}
-                    className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-sm text-[#1D1D1F]"
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
                 </label>
                 <label className="block">
@@ -195,7 +199,7 @@ export default function BookingSheet({
                     type="text"
                     value={gothram}
                     onChange={(e) => setGothram(e.target.value)}
-                    className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-sm text-[#1D1D1F]"
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
                 </label>
                 <label className="block">
@@ -204,7 +208,7 @@ export default function BookingSheet({
                     type="text"
                     value={nakshatram}
                     onChange={(e) => setNakshatram(e.target.value)}
-                    className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-sm text-[#1D1D1F]"
+                    className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                   />
                 </label>
               </div>
@@ -217,7 +221,7 @@ export default function BookingSheet({
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-sm text-[#1D1D1F]"
+                  className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                 />
               </label>
 
@@ -229,7 +233,7 @@ export default function BookingSheet({
                   type="text"
                   value={jeerandhiNotes}
                   onChange={(e) => setJeerandhiNotes(e.target.value)}
-                  className="w-full rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-sm text-[#1D1D1F]"
+                  className="w-full min-h-[44px] rounded-2xl bg-white border border-black/[0.1] px-3.5 py-2 text-base sm:text-sm text-[#1D1D1F]"
                 />
               </label>
 

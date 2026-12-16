@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Calendar, Users, Compass, ShieldCheck, Globe } from 'lucide-react';
+import { Flame, Calendar, Users, Compass, ShieldCheck, Globe, Download } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 
 export default function Navbar({
@@ -10,6 +10,8 @@ export default function Navbar({
   copy,
   bookingCount,
   onTriggerExpress,
+  showInstallAction,
+  onInstallApp,
 }) {
   const navItems = [
     { id: 'discover', label: copy.navDiscover, icon: Compass },
@@ -20,21 +22,21 @@ export default function Navbar({
   ];
 
   return (
-    <header className="no-print sticky top-0 z-40 apple-glass border-b border-black/[0.06]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <header className="no-print sticky top-0 z-40 apple-glass border-b border-black/[0.06] pt-[env(safe-area-inset-top)]">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand Identity */}
         <button
           type="button"
           onClick={() => onNavigate('discover')}
-          className="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0"
+          className="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0 cursor-pointer"
         >
-          <BrandMark size={34} className="shrink-0 transition-transform duration-300 group-hover:scale-105" />
+          <BrandMark size={32} className="shrink-0 transition-transform duration-300 group-hover:scale-105 sm:w-[34px] sm:h-[34px]" />
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
               <span className="text-[16px] sm:text-[17px] font-semibold tracking-tight text-[#1D1D1F]">
                 {copy.brand}
               </span>
-              <span className="text-[11px] sm:text-xs font-medium text-[#9E1B1B] tracking-normal truncate">
+              <span className="hidden sm:inline text-xs font-medium text-[#9E1B1B] tracking-normal">
                 {copy.brandNative}
               </span>
             </div>
@@ -57,7 +59,7 @@ export default function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 ${
+                className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 cursor-pointer ${
                   active
                     ? 'bg-white text-[#1D1D1F] shadow-sm'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -77,6 +79,18 @@ export default function Navbar({
 
         {/* Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {showInstallAction && (
+            <button
+              type="button"
+              onClick={onInstallApp}
+              title="Install Sankalp App"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border border-[#B8860B]/35 bg-[#FBF4E4]/90 hover:bg-[#FBF4E4] text-[#7A5400] transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline sm:inline">Install</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleLang}
@@ -90,35 +104,13 @@ export default function Navbar({
           <button
             type="button"
             onClick={onTriggerExpress}
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium bg-[#1D1D1F] hover:bg-[#333336] text-white transition-all shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium bg-[#1D1D1F] hover:bg-[#333336] text-white transition-all shadow-sm cursor-pointer"
           >
             <span className="w-2 h-2 rounded-full bg-[#FF453A] animate-pulse shrink-0" />
             <span className="hidden sm:inline">{copy.ctaExpress}</span>
             <span className="sm:hidden">Express</span>
           </button>
         </div>
-      </div>
-
-      {/* Mobile Pill Bar */}
-      <div className="lg:hidden border-t border-black/[0.05] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {navItems.map((item) => {
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                active
-                  ? 'bg-[#1D1D1F] text-white'
-                  : 'bg-white/80 text-[#6E6E73] border border-black/[0.06]'
-              }`}
-            >
-              {item.label}
-              {item.badge ? ` (${item.badge})` : ''}
-            </button>
-          );
-        })}
       </div>
     </header>
   );

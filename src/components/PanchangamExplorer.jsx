@@ -68,21 +68,21 @@ export default function PanchangamExplorer({ onBookMuhurtham }) {
         </div>
 
         {/* Controls */}
-        <div className="apple-card rounded-2xl p-2.5 flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 px-2">
-            <Calendar className="w-4 h-4 text-[#86868B]" />
+        <div className="apple-card rounded-2xl p-2.5 flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <div className="flex items-center gap-1.5 px-2 min-h-[38px]">
+            <Calendar className="w-4 h-4 text-[#86868B] shrink-0" />
             <input
               type="date"
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
-              className="text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none"
+              className="text-base sm:text-sm font-medium text-[#1D1D1F] bg-transparent focus:outline-none"
             />
           </div>
 
           <select
             value={cityId}
             onChange={(e) => setCityId(e.target.value)}
-            className="rounded-xl bg-[#FBF9F5] border border-black/[0.08] px-3 py-1.5 text-sm font-medium text-[#1D1D1F]"
+            className="min-h-[38px] rounded-xl bg-[#FBF9F5] border border-black/[0.08] px-3 py-1.5 text-base sm:text-sm font-medium text-[#1D1D1F]"
           >
             {CITIES.map((c) => (
               <option key={c.id} value={c.id}>
@@ -97,7 +97,7 @@ export default function PanchangamExplorer({ onBookMuhurtham }) {
                 key={t}
                 type="button"
                 onClick={() => setTradition(t)}
-                className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
                   tradition === t ? 'bg-white text-[#1D1D1F] shadow-xs' : 'text-[#6E6E73]'
                 }`}
               >

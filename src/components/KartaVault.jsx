@@ -279,8 +279,8 @@ export default function KartaVault({
 
       {/* Printable Digital Receipt Modal */}
       {activeReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-white rounded-3xl p-7 shadow-2xl border border-black/[0.08] space-y-5">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-3xl p-6 sm:p-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl border border-black/[0.08] space-y-5 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-black/[0.08] pb-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9E1B1B]">

@@ -205,14 +205,14 @@ export default function VadhyarPartnerStudio() {
 
             <div className="divide-y divide-black/[0.06]">
               {SAMPLE_DELEGATIONS.map((d) => (
-                <div key={d.family} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div key={d.family} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 text-xs">
                   <div>
                     <p className="font-semibold text-[#1D1D1F]">
                       {d.slot} • {d.ritual}
                     </p>
                     <p className="text-[#6E6E73]">{d.family}</p>
                   </div>
-                  <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#FBF9F5] border border-black/[0.07] font-medium text-[#1D1D1F]">
+                  <span className="self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-full bg-[#FBF9F5] border border-black/[0.07] font-medium text-[#1D1D1F]">
                     {d.assignee}
                   </span>
                 </div>
@@ -221,7 +221,7 @@ export default function VadhyarPartnerStudio() {
           </div>
 
           <div className="apple-card rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#B8860B]">
                 <IndianRupee className="w-4 h-4" />
                 <span>Sample Monthly Dakshina Ledger</span>
@@ -231,7 +231,7 @@ export default function VadhyarPartnerStudio() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl bg-[#FBF9F5] p-3.5 border border-black/[0.05]">
                 <p className="text-[11px] text-[#6E6E73]">Direct UPI Dakshina</p>
                 <p className="mt-1 text-lg font-semibold text-[#1D1D1F]">{formatInr(84500)}</p>

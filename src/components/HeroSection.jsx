@@ -14,7 +14,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
   };
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-24">
+    <section className="relative overflow-hidden pt-7 pb-12 sm:pt-20 sm:pb-24">
       {/* Soft warm radial aura reminiscent of Apple product lighting */}
       <div
         aria-hidden="true"
@@ -27,7 +27,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         {/* Eyebrow Motto */}
-        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#B8860B]/25 shadow-xs mb-6">
+        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#B8860B]/25 shadow-xs mb-4 sm:mb-6">
           <Sparkles className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
           <span className="text-[11px] sm:text-xs font-medium tracking-wide text-[#5C4924]">
             {copy.motto}
@@ -35,21 +35,21 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
         </div>
 
         {/* Hero Headline */}
-        <h1 className="max-w-4xl mx-auto text-[32px] sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.03em] leading-[1.1] sm:leading-[1.08] text-[#1D1D1F]">
+        <h1 className="max-w-4xl mx-auto text-[30px] sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.03em] leading-[1.12] sm:leading-[1.08] text-[#1D1D1F]">
           {copy.heroTitle}
         </h1>
 
-        <p className="mt-4 sm:mt-5 max-w-2xl mx-auto text-[15px] sm:text-lg text-[#6E6E73] leading-relaxed">
+        <p className="mt-3.5 sm:mt-5 max-w-2xl mx-auto text-[14.5px] sm:text-lg text-[#6E6E73] leading-relaxed">
           {copy.heroSub}
         </p>
 
         {/* Quick-Match Capsule (Apple-clean floating search card) */}
         <form
           onSubmit={handleSubmit}
-          className="mt-8 sm:mt-10 max-w-4xl mx-auto apple-card rounded-3xl p-4 sm:p-5 text-left"
+          className="mt-6 sm:mt-10 max-w-4xl mx-auto apple-card rounded-3xl p-4 sm:p-5 text-left"
         >
           {/* Mode Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-black/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-black/[0.06]">
             <div className="flex flex-wrap sm:inline-flex w-full sm:w-auto p-1 rounded-2xl sm:rounded-full bg-[#F5F2EB] border border-black/[0.05] gap-1">
               <button
                 type="button"
@@ -57,7 +57,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                   setMode('scheduled');
                   if (karmaId === 'apara-karma') setKarmaId('grihapravesam');
                 }}
-                className={`flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-initial min-h-[38px] sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
                   mode === 'scheduled'
                     ? 'bg-white text-[#1D1D1F] shadow-xs'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -72,7 +72,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                   setMode('express');
                   setKarmaId('apara-karma');
                 }}
-                className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-initial min-h-[38px] sm:min-h-0 flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
                   mode === 'express'
                     ? 'bg-[#9E1B1B] text-white shadow-xs'
                     : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -86,21 +86,21 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
             <button
               type="button"
               onClick={onOpenPanchangam}
-              className="text-xs font-medium text-[#9E1B1B] hover:underline underline-offset-4"
+              className="text-xs font-medium text-[#9E1B1B] hover:underline underline-offset-4 cursor-pointer"
             >
               Check Today’s Rahu Kalam & Sangava Kala →
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <label className="block">
+            <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
                 Sampradayam
               </span>
               <select
                 value={sampradayam}
                 onChange={(e) => setSampradayam(e.target.value)}
-                className="w-full rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2.5 text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
+                className="w-full min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
               >
                 {SAMPRADAYAMS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -110,14 +110,14 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
               </select>
             </label>
 
-            <label className="block">
+            <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
                 Karma / Ceremony
               </span>
               <select
                 value={karmaId}
                 onChange={(e) => setKarmaId(e.target.value)}
-                className="w-full rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2.5 text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
+                className="w-full min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
               >
                 {KARMA_CATALOG.map((k) => (
                   <option key={k.id} value={k.id}>
@@ -127,7 +127,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
               </select>
             </label>
 
-            <label className="block">
+            <label className="block min-w-0">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] mb-1.5">
                 City / Region
               </span>
@@ -136,7 +136,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
                 <select
                   value={cityId}
                   onChange={(e) => setCityId(e.target.value)}
-                  className="w-full rounded-2xl bg-[#FBF9F5] border border-black/[0.08] pl-9 pr-3.5 py-2.5 text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#FBF9F5] border border-black/[0.08] pl-9 pr-3.5 py-2.5 text-base sm:text-sm font-medium text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#B8860B]/30"
                 >
                   {CITIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -150,7 +150,7 @@ export default function HeroSection({ copy, onQuickSearch, onOpenPanchangam }) {
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] text-white px-5 py-2.5 text-sm font-medium transition-all shadow-sm cursor-pointer"
+                className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-2xl bg-[#1D1D1F] hover:bg-[#323236] active:scale-[0.99] text-white px-5 py-2.5 text-sm font-medium transition-all shadow-sm cursor-pointer"
               >
                 <span>{copy.ctaPrimary}</span>
                 <ArrowRight className="w-4 h-4" />
