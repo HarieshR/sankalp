@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    --font-serif: "Cormorant Garamond", "Noto Sans Devanagari", "Noto Sans Tamil", Georgia, serif;
+    --surface-ivory: #FBF9F5;
+    --surface-card: #FFFFFF;
+    --ink-primary: #1D1D1F;
+    --ink-secondary: #6E6E73;
+    --kumkum: #9E1B1B;
+    --zari-gold: #B8860B;
+    --neelam: #1B2A4A;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--surface-ivory);
+    color: var(--ink-primary);
+    overflow-x: clip;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.apple-glass {
+  background: rgba(251, 249, 245, 0.78);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+
+.apple-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(29, 29, 31, 0.08);
+  box-shadow:
+    0 1px 2px rgba(29, 29, 31, 0.03),
+    0 12px 32px -12px rgba(29, 29, 31, 0.07);
+}
+
+.apple-card-hover {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
+}
+
+.apple-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(184, 134, 11, 0.28);
+  box-shadow:
+    0 4px 12px rgba(29, 29, 31, 0.05),
+    0 20px 40px -14px rgba(29, 29, 31, 0.11);
+}
+
+.zari-hairline {
+  background: linear-gradient(90deg, transparent, rgba(184, 134, 11, 0.38), transparent);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "sankalp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sankalp — Standalone Vaideega Vadhyar discovery, Muhurtham & booking platform (Digital Agrahara ecosystem)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^1.23.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.1",
+    "@vitejs/plugin-react": "^6.0.2",
+    "tailwindcss": "^4.3.1",
+    "vite": "^8.1.0"
+  }
+}
